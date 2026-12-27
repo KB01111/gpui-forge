@@ -1,0 +1,16 @@
+[package]
+name = "forge-ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Multi-provider BYOK AI engine for GPUI Forge (create + patch-first refinement with self-repair)."
+
+[dependencies]
+forge-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+keyring.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true

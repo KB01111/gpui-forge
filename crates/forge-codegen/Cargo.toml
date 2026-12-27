@@ -1,0 +1,15 @@
+[package]
+name = "forge-codegen"
+description = "Deterministic ComponentDoc IR to gpui-kit Rust codegen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+forge-core.workspace = true
+serde_json.workspace = true
+similar.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
