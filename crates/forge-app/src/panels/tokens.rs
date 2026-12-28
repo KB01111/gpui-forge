@@ -3,13 +3,15 @@
 
 use crate::inspector::chip_button;
 use crate::state::{key_id, ForgeApp};
-use crate::theme::color_to_hsla;
-use forge_core::tokens::{preset_description, preset_label, semantic_color_label, PRESET_IDS};
+use crate::theme::{color_to_hsla, studio_input};
+use forge_core::tokens::preset_description;
+use forge_core::tokens::preset_label;
+use forge_core::tokens::semantic_color_label;
+use forge_core::tokens::PRESET_IDS;
 use forge_core::tokens::SemanticColors;
 use forge_core::Color;
-use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
-use gpui_kit::component::{h_flex, v_flex, Icon, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::assets::IconName;
 use gpui_kit::*;
 
@@ -29,8 +31,8 @@ impl ForgeApp {
 
         // Presets
         body.push(
-            Label::new("PRESETS")
-                .text_size(px(9.5))
+            Label::new("Presets")
+                .text_size(px(11.5))
                 .font_weight(FontWeight(600.0))
                 .text_color(th.fg_muted)
                 .into_any_element(),
@@ -51,7 +53,7 @@ impl ForgeApp {
         body.push(preset_row.into_any_element());
         body.push(
             Label::new(preset_description(&tokens.preset))
-                .text_size(px(9.5))
+                .text_size(px(11.0))
                 .text_color(th.fg_muted)
                 .into_any_element(),
         );
@@ -82,21 +84,18 @@ impl ForgeApp {
 
         // Semantic colors for active mode
         body.push(
-            Label::new(format!(
-                "SEMANTIC COLORS · {} PALETTE",
-                mode_label.to_uppercase()
-            ))
-            .text_size(px(9.5))
-            .font_weight(FontWeight(600.0))
-            .text_color(th.fg_muted)
-            .into_any_element(),
+            Label::new(format!("Semantic colors · {mode_label}"))
+                .text_size(px(11.5))
+                .font_weight(FontWeight(600.0))
+                .text_color(th.fg_muted)
+                .into_any_element(),
         );
         body.push(
             Label::new(format!(
                 "Editing {} tokens updates every component on the canvas and the exported theme.rs instantly. Switch preview theme in the toolbar to edit the other palette.",
                 mode_name
             ))
-            .text_size(px(9.5))
+            .text_size(px(11.0))
             .text_color(th.fg_muted)
             .into_any_element(),
         );
@@ -117,12 +116,12 @@ impl ForgeApp {
                 h_flex()
                     .w_full()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(px(8.0))
                     .child(
                         div()
-                            .size(px(14.0))
+                            .size(px(16.0))
                             .flex_none()
-                            .rounded(px(3.0))
+                            .rounded(px(5.0))
                             .bg(swatch)
                             .border_1()
                             .border_color(th.border_strong),
@@ -134,19 +133,19 @@ impl ForgeApp {
                             .gap(px(0.0))
                             .child(
                                 div()
-                                    .text_size(px(10.5))
-                                    .font_weight(FontWeight(600.0))
+                                    .text_size(px(12.0))
+                                    .font_weight(FontWeight(500.0))
                                     .text_color(th.fg_primary)
                                     .child(key.to_string()),
                             )
                             .child(
                                 div()
-                                    .text_size(px(9.0))
+                                    .text_size(px(11.0))
                                     .text_color(th.fg_muted)
                                     .child(label.to_string()),
                             ),
                     )
-                    .child(div().w(px(84.0)).flex_none().child(Input::new(&entity).small()))
+                    .child(div().w(px(88.0)).flex_none().child(studio_input(&entity, &th)))
                     .into_any_element(),
             );
         }
@@ -155,8 +154,8 @@ impl ForgeApp {
 
         // Typography
         body.push(
-            Label::new("TYPOGRAPHY")
-                .text_size(px(9.5))
+            Label::new("Typography")
+                .text_size(px(11.5))
                 .font_weight(FontWeight(600.0))
                 .text_color(th.fg_muted)
                 .into_any_element(),
@@ -171,16 +170,16 @@ impl ForgeApp {
                 h_flex()
                     .w_full()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(px(8.0))
                     .child(
                         div()
                             .w(px(84.0))
                             .flex_none()
-                            .text_size(px(10.0))
+                            .text_size(px(11.5))
                             .text_color(th.fg_secondary)
                             .child(label),
                     )
-                    .child(div().flex_1().child(Input::new(&entity).small()))
+                    .child(div().flex_1().child(studio_input(&entity, &th)))
                     .into_any_element(),
             );
         }
@@ -197,19 +196,19 @@ impl ForgeApp {
                 h_flex()
                     .w_full()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(px(8.0))
                     .child(
                         div()
                             .w(px(84.0))
                             .flex_none()
-                            .text_size(px(10.0))
+                            .text_size(px(11.5))
                             .text_color(th.fg_secondary)
                             .child(format!("font.{key}")),
                     )
-                    .child(div().w(px(68.0)).child(Input::new(&entity).small()))
+                    .child(div().w(px(72.0)).child(studio_input(&entity, &th)))
                     .child(
                         div()
-                            .text_size(px(9.0))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted)
                             .child(format!("{value}px")),
                     )
@@ -221,8 +220,8 @@ impl ForgeApp {
 
         // Spacing
         body.push(
-            Label::new("SPACING SCALE")
-                .text_size(px(9.5))
+            Label::new("Spacing scale")
+                .text_size(px(11.5))
                 .font_weight(FontWeight(600.0))
                 .text_color(th.fg_muted)
                 .into_any_element(),
@@ -235,22 +234,22 @@ impl ForgeApp {
                 h_flex()
                     .w_full()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(px(8.0))
                     .child(
                         div()
                             .w(px(84.0))
                             .flex_none()
-                            .text_size(px(10.0))
+                            .text_size(px(11.5))
                             .text_color(th.fg_secondary)
                             .child(format!("space.{key}")),
                     )
-                    .child(div().w(px(68.0)).child(Input::new(&entity).small()))
+                    .child(div().w(px(72.0)).child(studio_input(&entity, &th)))
                     .child(
                         div()
                             .h(px(6.0))
                             .w(px((value * 1.4).clamp(2.0, 96.0)))
-                            .rounded(px(3.0))
-                            .bg(th.accent),
+                            .rounded_full()
+                            .bg(th.fg_secondary),
                     )
                     .into_any_element(),
             );
@@ -260,8 +259,8 @@ impl ForgeApp {
 
         // Radius
         body.push(
-            Label::new("BORDER RADIUS SCALE")
-                .text_size(px(9.5))
+            Label::new("Border radius")
+                .text_size(px(11.5))
                 .font_weight(FontWeight(600.0))
                 .text_color(th.fg_muted)
                 .into_any_element(),
@@ -274,22 +273,22 @@ impl ForgeApp {
                 h_flex()
                     .w_full()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(px(8.0))
                     .child(
                         div()
                             .w(px(84.0))
                             .flex_none()
-                            .text_size(px(10.0))
+                            .text_size(px(11.5))
                             .text_color(th.fg_secondary)
                             .child(format!("radius.{key}")),
                     )
-                    .child(div().w(px(68.0)).child(Input::new(&entity).small()))
+                    .child(div().w(px(72.0)).child(studio_input(&entity, &th)))
                     .child(
                         div()
-                            .size(px(14.0))
-                            .rounded(px(value.min(14.0)))
+                            .size(px(16.0))
+                            .rounded(px(value.min(16.0)))
                             .border_1()
-                            .border_color(th.accent),
+                            .border_color(th.fg_secondary),
                     )
                     .into_any_element(),
             );
@@ -298,12 +297,12 @@ impl ForgeApp {
         body.push(
             h_flex()
                 .w_full()
-                .gap(px(4.0))
+                .gap(px(6.0))
                 .items_center()
-                .child(Icon::new(IconName::Info).small().text_color(th.fg_muted))
+                .child(Icon::new(IconName::Info).size(px(12.0)).text_color(th.fg_muted))
                 .child(
                     Label::new(format!("{} semantic color tokens · {} spacing · {} radius · {} font sizes", SemanticColors::KEYS.len(), tokens.spacing.len(), tokens.radius.len(), tokens.typography.sizes.len()))
-                        .text_size(px(9.5))
+                        .text_size(px(11.0))
                         .text_color(th.fg_muted),
                 )
                 .into_any_element(),
@@ -313,7 +312,7 @@ impl ForgeApp {
             .id("tokens_scroll")
             .size_full()
             .overflow_y_scroll()
-            .child(v_flex().w_full().p(px(8.0)).gap(px(5.0)).children(body))
+            .child(v_flex().w_full().p(px(10.0)).gap(px(6.0)).children(body))
             .into_any_element()
     }
 }

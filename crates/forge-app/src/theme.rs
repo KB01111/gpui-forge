@@ -1,8 +1,19 @@
-//! Bridge between `forge-core` design tokens and GPUI's runtime theme.
+//! Studio chrome theme tokens plus the bridge between `forge-core` design
+//! tokens and GPUI's runtime theme.
+//!
+//! The studio shell, docks and overlays use the fixed monochrome
+//! [`StudioTheme::studio`] palette so the app chrome stays calm and legible no
+//! matter which project or token preset is open. Canvas previews keep deriving
+//! their colors from the project's design tokens via
+//! [`StudioTheme::from_tokens`].
 
 use forge_core::{Color, DesignTokens, ThemeMode};
-use gpui_kit::component::{Theme, ThemeMode as KitThemeMode};
+use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
+use gpui_kit::component::{Sizable as _, Theme, ThemeMode as KitThemeMode};
 use gpui_kit::*;
+
+pub const STUDIO_SANS: &str = "Segoe UI";
+pub const STUDIO_MONO: &str = "Cascadia Mono";
 
 pub fn color_to_hsla(color: Color) -> Hsla {
     let hex = u32::from_be_bytes([color.r, color.g, color.b, color.a]);
@@ -67,6 +78,86 @@ pub struct StudioTheme {
 impl StudioTheme {
     pub fn transparent() -> Hsla {
         Hsla::from(rgba(0x0000_0000))
+    }
+
+    /// Fixed monochrome chrome palette for the studio shell and docks: warm
+    /// charcoal surfaces with an inverted ink accent in dark mode, clean paper
+    /// white with a black ink accent in light mode.
+    pub fn studio(mode: ThemeMode) -> Self {
+        let c = |hex: u32| Hsla::from(rgba(hex));
+        if mode.is_dark() {
+            Self {
+                bg_canvas: c(0x2121_21ff),
+                bg_surface: c(0x1717_17ff),
+                bg_elevated: c(0x2f2f_2fff),
+                bg_muted: c(0x2a2a_2aff),
+                bg_accent: c(0x3434_34ff),
+                fg_primary: c(0xecec_ecff),
+                fg_secondary: c(0xcccc_ccff),
+                fg_muted: c(0xbaba_baff),
+                fg_on_accent: c(0x1414_14ff),
+                accent: c(0xecec_ecff),
+                accent_hover: c(0xffff_ffff),
+                accent_active: c(0xd4d4_d4ff),
+                danger: c(0xfca5_a5ff),
+                danger_hover: c(0xfeca_caff),
+                success: c(0x34d3_99ff),
+                warning: c(0xfbbf_24ff),
+                info: c(0x8fc7_ffff),
+                border: c(0x2e2e_2eff),
+                border_strong: c(0x4545_45ff),
+                ring: c(0xb4b4_b4ff),
+                charts: [
+                    c(0x60a5_faff),
+                    c(0x34d3_99ff),
+                    c(0xfbbf_24ff),
+                    c(0xf871_71ff),
+                    c(0xa78b_faff),
+                ],
+                radius_sm: px(8.0),
+                radius_md: px(12.0),
+                radius_lg: px(16.0),
+                font_sm: px(12.0),
+                font_md: px(14.0),
+                is_dark: true,
+            }
+        } else {
+            Self {
+                bg_canvas: c(0xffff_ffff),
+                bg_surface: c(0xf9f9_f9ff),
+                bg_elevated: c(0xffff_ffff),
+                bg_muted: c(0xf0f0_f0ff),
+                bg_accent: c(0xe9e9_e9ff),
+                fg_primary: c(0x0d0d_0dff),
+                fg_secondary: c(0x3d3d_3dff),
+                fg_muted: c(0x6666_66ff),
+                fg_on_accent: c(0xffff_ffff),
+                accent: c(0x0d0d_0dff),
+                accent_hover: c(0x2a2a_2aff),
+                accent_active: c(0x0000_00ff),
+                danger: c(0xcf22_2eff),
+                danger_hover: c(0xa61b_1bff),
+                success: c(0x0f6e_4dff),
+                warning: c(0x8a5a_00ff),
+                info: c(0x1d4e_d8ff),
+                border: c(0xe5e5_e5ff),
+                border_strong: c(0xd4d4_d4ff),
+                ring: c(0x0d0d_0dff),
+                charts: [
+                    c(0x2563_ebff),
+                    c(0x16a3_4aff),
+                    c(0xd977_06ff),
+                    c(0xdc26_26ff),
+                    c(0x7c3a_edff),
+                ],
+                radius_sm: px(8.0),
+                radius_md: px(12.0),
+                radius_lg: px(16.0),
+                font_sm: px(12.0),
+                font_md: px(14.0),
+                is_dark: false,
+            }
+        }
     }
 
     pub fn from_tokens(tokens: &DesignTokens, mode: ThemeMode) -> Self {
@@ -243,4 +334,23 @@ pub fn apply_tokens_to_theme(tokens: &DesignTokens, mode: ThemeMode, cx: &mut Ap
         theme.mono_font_family = mono_family;
         theme.mono_font_size = th.font_sm;
     });
+}
+
+/// Small chrome text field styled with the studio palette.
+pub fn studio_input(entity: &Entity<InputState>, th: &StudioTheme) -> Input {
+    Input::new(entity)
+        .small()
+        .bg(th.bg_muted)
+        .border_color(th.border)
+        .text_color(th.fg_primary)
+        .rounded(th.radius_sm)
+}
+
+/// Multi-line chrome text field styled with the studio palette.
+pub fn studio_textarea(entity: &Entity<TextareaState>, th: &StudioTheme) -> Textarea {
+    Textarea::new(entity)
+        .bg(th.bg_muted)
+        .border_color(th.border)
+        .text_color(th.fg_primary)
+        .rounded(th.radius_sm)
 }

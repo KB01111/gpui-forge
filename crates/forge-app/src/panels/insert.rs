@@ -23,16 +23,16 @@ impl ForgeApp {
                 let ghost_label = format!("+ {}", spec.display_name);
                 let item = v_flex()
                     .id(("pal_item", key_id(kind.as_str())))
-                    .w(px(76.0))
-                    .h(px(58.0))
-                    .gap(px(3.0))
+                    .w(px(82.0))
+                    .h(px(62.0))
+                    .gap(px(4.0))
                     .items_center()
                     .justify_center()
                     .rounded(th.radius_sm)
                     .border_1()
                     .border_color(th.border)
-                    .bg(th.bg_surface)
-                    .hover(move |style| style.bg(th.bg_muted).border_color(th.accent))
+                    .cursor_pointer()
+                    .hover(move |style| style.bg(th.bg_muted).border_color(th.border_strong))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                         this.insert_node(kind, None, cx);
                     }))
@@ -43,10 +43,10 @@ impl ForgeApp {
                             cx.new(|_| DragGhost { label })
                         },
                     )
-                    .child(Icon::new(icon).size(px(18.0)).text_color(th.accent))
+                    .child(Icon::new(icon).size(px(18.0)).text_color(th.fg_secondary))
                     .child(
                         div()
-                            .text_size(px(9.0))
+                            .text_size(px(10.5))
                             .text_color(th.fg_secondary)
                             .child(name),
                     );
@@ -55,15 +55,15 @@ impl ForgeApp {
             sections.push(
                 v_flex()
                     .w_full()
-                    .gap(px(4.0))
+                    .gap(px(6.0))
                     .child(
                         div()
-                            .text_size(px(9.5))
+                            .text_size(px(11.5))
                             .font_weight(FontWeight(600.0))
                             .text_color(th.fg_muted)
-                            .child(category.label().to_uppercase()),
+                            .child(category.label().to_string()),
                     )
-                    .child(h_flex().flex_wrap().gap(px(4.0)).children(items))
+                    .child(h_flex().flex_wrap().gap(px(5.0)).children(items))
                     .into_any_element(),
             );
         }
@@ -75,11 +75,11 @@ impl ForgeApp {
             .child(
                 v_flex()
                     .w_full()
-                    .p(px(8.0))
-                    .gap(px(10.0))
+                    .p(px(10.0))
+                    .gap(px(12.0))
                     .child(
                         Label::new(format!("Click to insert or drag onto the canvas · {count} widgets"))
-                            .text_size(px(9.5))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted),
                     )
                     .children(sections),

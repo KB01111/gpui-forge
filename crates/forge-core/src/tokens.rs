@@ -365,9 +365,10 @@ impl Default for DesignTokens {
 }
 
 impl DesignTokens {
-    /// Build tokens from one of the four built-in presets.
+    /// Build tokens from one of the built-in presets.
     pub fn from_preset(id: &str) -> Option<Self> {
         let mut tokens = match id {
+            "neutral_mono" => neutral_mono(),
             "shadcn_slate" => shadcn_slate(),
             "high_contrast_dev" => high_contrast_dev(),
             "warm_editorial" => warm_editorial(),
@@ -552,6 +553,7 @@ impl fmt::Display for ThemeMode {
 }
 
 pub const PRESET_IDS: &[&str] = &[
+    "neutral_mono",
     "shadcn_slate",
     "high_contrast_dev",
     "warm_editorial",
@@ -560,6 +562,7 @@ pub const PRESET_IDS: &[&str] = &[
 
 pub fn preset_label(id: &str) -> &'static str {
     match id {
+        "neutral_mono" => "Monochrome",
         "shadcn_slate" => "Shadcn Slate",
         "high_contrast_dev" => "High-Contrast Dev",
         "warm_editorial" => "Warm Editorial",
@@ -570,6 +573,7 @@ pub fn preset_label(id: &str) -> &'static str {
 
 pub fn preset_description(id: &str) -> &'static str {
     match id {
+        "neutral_mono" => "Warm charcoal and paper surfaces with an inverted ink accent, soft radii and crisp status colors.",
         "shadcn_slate" => "Neutral slate surfaces with a crisp ink accent — the classic shadcn look.",
         "high_contrast_dev" => "Maximum legibility, sharp corners and a vivid yellow focus accent for dark terminals.",
         "warm_editorial" => "Cream paper surfaces, burnt-orange accents and generous spacing.",
@@ -588,6 +592,107 @@ fn semantic(entries: &[(&str, &str)]) -> SemanticColors {
 
 fn spacing(pairs: &[(&str, f32)]) -> BTreeMap<String, f32> {
     pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect()
+}
+
+pub fn neutral_mono() -> DesignTokens {
+    let light = semantic(&[
+        ("bg.canvas", "#ffffff"),
+        ("bg.surface", "#f9f9f9"),
+        ("bg.elevated", "#ffffff"),
+        ("bg.muted", "#f0f0f0"),
+        ("bg.accent", "#e9e9e9"),
+        ("fg.primary", "#0d0d0d"),
+        ("fg.secondary", "#3d3d3d"),
+        ("fg.muted", "#666666"),
+        ("fg.on_accent", "#ffffff"),
+        ("accent.default", "#0d0d0d"),
+        ("accent.hover", "#2a2a2a"),
+        ("accent.active", "#000000"),
+        ("danger.default", "#cf222e"),
+        ("danger.hover", "#a61b1b"),
+        ("danger.fg", "#ffffff"),
+        ("success.default", "#0f6e4d"),
+        ("success.fg", "#ffffff"),
+        ("warning.default", "#8a5a00"),
+        ("warning.fg", "#ffffff"),
+        ("info.default", "#1d4ed8"),
+        ("info.fg", "#ffffff"),
+        ("border.default", "#e5e5e5"),
+        ("border.strong", "#d4d4d4"),
+        ("ring.default", "#0d0d0d"),
+        ("chart.1", "#2563eb"),
+        ("chart.2", "#16a34a"),
+        ("chart.3", "#d97706"),
+        ("chart.4", "#dc2626"),
+        ("chart.5", "#7c3aed"),
+    ]);
+    let dark = semantic(&[
+        ("bg.canvas", "#212121"),
+        ("bg.surface", "#171717"),
+        ("bg.elevated", "#2f2f2f"),
+        ("bg.muted", "#2a2a2a"),
+        ("bg.accent", "#343434"),
+        ("fg.primary", "#ececec"),
+        ("fg.secondary", "#cccccc"),
+        ("fg.muted", "#bababa"),
+        ("fg.on_accent", "#141414"),
+        ("accent.default", "#ececec"),
+        ("accent.hover", "#ffffff"),
+        ("accent.active", "#d4d4d4"),
+        ("danger.default", "#fca5a5"),
+        ("danger.hover", "#fecaca"),
+        ("danger.fg", "#3b1111"),
+        ("success.default", "#34d399"),
+        ("success.fg", "#06281d"),
+        ("warning.default", "#fbbf24"),
+        ("warning.fg", "#3a2a00"),
+        ("info.default", "#8fc7ff"),
+        ("info.fg", "#0b2a45"),
+        ("border.default", "#2e2e2e"),
+        ("border.strong", "#454545"),
+        ("ring.default", "#b4b4b4"),
+        ("chart.1", "#60a5fa"),
+        ("chart.2", "#34d399"),
+        ("chart.3", "#fbbf24"),
+        ("chart.4", "#f87171"),
+        ("chart.5", "#a78bfa"),
+    ]);
+    DesignTokens {
+        schema_version: 1,
+        preset: "neutral_mono".into(),
+        light,
+        dark,
+        spacing: spacing(&[
+            ("xs", 4.0),
+            ("sm", 8.0),
+            ("md", 12.0),
+            ("lg", 16.0),
+            ("xl", 24.0),
+            ("2xl", 32.0),
+            ("3xl", 48.0),
+        ]),
+        radius: spacing(&[
+            ("none", 0.0),
+            ("sm", 6.0),
+            ("md", 10.0),
+            ("lg", 14.0),
+            ("xl", 20.0),
+            ("full", 9999.0),
+        ]),
+        typography: TypographyScale {
+            sans_family: "Segoe UI".into(),
+            mono_family: "Cascadia Mono".into(),
+            sizes: spacing(&[
+                ("xs", 11.0),
+                ("sm", 12.0),
+                ("md", 14.0),
+                ("lg", 16.0),
+                ("xl", 20.0),
+                ("2xl", 26.0),
+                ("3xl", 32.0),
+            ]),
+        },
+    }
 }
 
 pub fn shadcn_slate() -> DesignTokens {
@@ -999,8 +1104,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn four_presets_are_valid_and_round_trip() {
-        assert_eq!(PRESET_IDS.len(), 4);
+    fn all_presets_are_valid_and_round_trip() {
+        assert_eq!(PRESET_IDS.len(), 5);
         for id in PRESET_IDS {
             let tokens = DesignTokens::from_preset(id).expect("preset exists");
             assert_eq!(&tokens.preset, id);

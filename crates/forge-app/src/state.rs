@@ -97,10 +97,10 @@ impl ViewportPreset {
     pub fn short_label(&self) -> &'static str {
         match self {
             ViewportPreset::Auto => "Auto",
-            ViewportPreset::Desktop => "1440×900",
-            ViewportPreset::Compact => "1024×720",
-            ViewportPreset::Panel => "420×680",
-            ViewportPreset::Modal => "520×400",
+            ViewportPreset::Desktop => "1440",
+            ViewportPreset::Compact => "1024",
+            ViewportPreset::Panel => "420",
+            ViewportPreset::Modal => "520",
             ViewportPreset::Custom => "Custom",
         }
     }
@@ -769,7 +769,7 @@ impl ForgeApp {
     }
 
     pub fn theme(&self) -> StudioTheme {
-        StudioTheme::from_tokens(&self.project.tokens, self.theme_mode)
+        StudioTheme::studio(self.theme_mode)
     }
 
     pub fn generated_rust(&self) -> String {

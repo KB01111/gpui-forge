@@ -3,14 +3,13 @@
 
 use crate::inspector::chip_button;
 use crate::state::{icon_or_default, key_id, short_node_hash, DragGhost, ForgeApp, InsertDrag, LayerDrag};
-use crate::theme::StudioTheme;
+use crate::theme::{studio_input, StudioTheme};
 use forge_core::patch::PatchOp;
 use forge_core::registry::spec;
 use forge_core::Node;
 use gpui_kit::assets::IconName;
-use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
-use gpui_kit::component::{h_flex, v_flex, Icon, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::*;
 use uuid::Uuid;
 
@@ -77,18 +76,19 @@ impl ForgeApp {
             let locked_next = !locked;
             let eye_icon = if visible { IconName::Eye } else { IconName::EyeOff };
             let eye_color = if visible { th.fg_muted } else { th.warning };
-            let lock_color = if locked { th.accent } else { th.fg_muted };
+            let lock_color = if locked { th.fg_primary } else { th.fg_muted };
 
             let row = h_flex()
                 .id(("layer", row_hash))
                 .w_full()
                 .pl(px(8.0 + 13.0 * depth as f32))
                 .pr(px(4.0))
-                .py(px(3.0))
-                .gap(px(5.0))
+                .py(px(4.0))
+                .gap(px(6.0))
                 .items_center()
                 .rounded(th.radius_sm)
                 .bg(row_bg)
+                .cursor_pointer()
                 .hover(move |style| style.bg(th.bg_muted))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                     this.select_node(Some(node_id), cx);
@@ -111,8 +111,12 @@ impl ForgeApp {
                 }))
                 .child(
                     Icon::new(icon_name)
-                        .size(px(12.0))
-                        .text_color(if is_selected { th.accent } else { th.fg_muted }),
+                        .size(px(13.0))
+                        .text_color(if is_selected {
+                            th.fg_primary
+                        } else {
+                            th.fg_muted
+                        }),
                 )
                 .child(
                     div()
@@ -121,9 +125,9 @@ impl ForgeApp {
                         .overflow_hidden()
                         .child(
                             div()
-                                .text_size(px(11.0))
+                                .text_size(px(12.0))
                                 .font_weight(if is_selected {
-                                    FontWeight(600.0)
+                                    FontWeight(500.0)
                                 } else {
                                     FontWeight(400.0)
                                 })
@@ -135,9 +139,10 @@ impl ForgeApp {
                 .child(
                     div()
                         .id(("eye", row_hash ^ 0x1111))
-                        .px(px(3.0))
-                        .py(px(2.0))
-                        .rounded(px(3.0))
+                        .px(px(4.0))
+                        .py(px(3.0))
+                        .rounded(px(4.0))
+                        .cursor_pointer()
                         .hover(move |style| style.bg(th.bg_muted))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                             cx.stop_propagation();
@@ -157,9 +162,10 @@ impl ForgeApp {
                 .child(
                     div()
                         .id(("lock", row_hash ^ 0x2222))
-                        .px(px(3.0))
-                        .py(px(2.0))
-                        .rounded(px(3.0))
+                        .px(px(4.0))
+                        .py(px(3.0))
+                        .rounded(px(4.0))
+                        .cursor_pointer()
                         .hover(move |style| style.bg(th.bg_muted))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                             cx.stop_propagation();
@@ -176,7 +182,7 @@ impl ForgeApp {
                         }))
                         .child(
                             Icon::new(IconName::Lock)
-                                .size(px(11.0))
+                                .size(px(12.0))
                                 .text_color(lock_color),
                         ),
                 );
@@ -186,9 +192,12 @@ impl ForgeApp {
 
         if rows.is_empty() {
             rows.push(
-                Label::new("No layers match the filter")
-                    .text_size(px(10.5))
+                div()
+                    .px(px(6.0))
+                    .py(px(8.0))
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted)
+                    .child("No layers match the filter")
                     .into_any_element(),
             );
         }
@@ -198,9 +207,9 @@ impl ForgeApp {
             .size_full()
             .min_h_0()
             .w_full()
-            .p(px(8.0))
-            .gap(px(6.0))
-            .child(div().w_full().child(Input::new(&filter_entity).small()))
+            .p(px(10.0))
+            .gap(px(8.0))
+            .child(div().w_full().child(studio_input(&filter_entity, &th)))
             .child(
                 h_flex()
                     .w_full()
@@ -208,7 +217,7 @@ impl ForgeApp {
                     .justify_between()
                     .child(
                         Label::new(format!("{} nodes", total_count))
-                            .text_size(px(9.5))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted),
                     )
                     .child(
@@ -254,7 +263,7 @@ impl ForgeApp {
             )
             .child(
                 Label::new("Drag a row onto a container to nest it, or onto a sibling to reorder. Drag from Insert to add new widgets.")
-                    .text_size(px(9.5))
+                    .text_size(px(11.0))
                     .text_color(th.fg_muted),
             )
             .into_any_element()

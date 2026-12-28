@@ -1,16 +1,15 @@
 //! Center stage: pannable/zoomable workspace with live native artboards,
 //! design-mode selection affordances, the state matrix strip and overlays.
 
-use crate::inspector::chip_button;
+use crate::inspector::{chip_button, cta_button};
 use crate::renderer::{inline_text_prop, RenderCtx};
 use crate::state::{key_id, ForgeApp, InlineEditState, PreviewMode, ViewportPreset};
-use crate::theme::StudioTheme;
+use crate::theme::{studio_input, StudioTheme};
 use forge_core::patch::PatchOp;
 use forge_core::{Node, NodeKind, UiState};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::label::Label;
-use gpui_kit::component::{h_flex, v_flex, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
 use uuid::Uuid;
 
@@ -38,12 +37,12 @@ impl ForgeApp {
         let vw = vs.width.as_f32();
         let vh = vs.height.as_f32();
         let left = if self.left_collapsed { 0.0 } else { 296.0 };
-        let right = if self.right_collapsed { 0.0 } else { 336.0 };
-        let bottom = if self.bottom_collapsed { 0.0 } else { 268.0 };
+        let right = if self.right_collapsed { 0.0 } else { 340.0 };
+        let bottom = if self.bottom_collapsed { 34.0 } else { 252.0 };
         let avail_w = (vw - left - right - 72.0).clamp(420.0, 1440.0);
         let selection = if self.mode == PreviewMode::Design { 32.0 } else { 0.0 };
-        let matrix = if self.show_state_matrix { 232.0 } else { 0.0 };
-        let avail_h = (vh - 34.0 - 80.0 - 28.0 - bottom - 100.0 - selection - matrix).clamp(320.0, 960.0);
+        let matrix = if self.show_state_matrix { 236.0 } else { 0.0 };
+        let avail_h = (vh - 34.0 - 36.0 - 28.0 - bottom - 56.0 - selection - matrix).clamp(220.0, 960.0);
         (avail_w, avail_h)
     }
 
@@ -127,7 +126,7 @@ impl ForgeApp {
             .relative()
             .left(self.pan.x)
             .top(self.pan.y)
-            .gap(px(6.0))
+            .gap(px(8.0))
             .child(
                 h_flex()
                     .w(px(frame_w))
@@ -141,8 +140,8 @@ impl ForgeApp {
                             logical_h,
                             (zoom * 100.0).round() as i32
                         ))
-                        .text_size(px(11.0))
-                        .font_weight(FontWeight(600.0))
+                        .text_size(px(12.0))
+                        .font_weight(FontWeight(500.0))
                         .text_color(th.fg_secondary),
                     )
                     .child(
@@ -151,7 +150,7 @@ impl ForgeApp {
                         } else {
                             format!("Simulating {} state", state_label(self.preview_state))
                         })
-                        .text_size(px(10.0))
+                        .text_size(px(11.0))
                         .text_color(th.fg_muted),
                     ),
             )
@@ -159,10 +158,10 @@ impl ForgeApp {
                 div()
                     .w(px(frame_w))
                     .h(px(frame_h))
-                    .rounded(px(0.0_f32.max(0.0) + 12.0_f32.min(12.0)))
+                    .rounded(th.radius_lg)
                     .border_1()
                     .border_color(th.border)
-                    .bg(th.bg_surface)
+                    .bg(th.bg_elevated)
                     .shadow_md()
                     .overflow_hidden()
                     .child(tree),
@@ -270,23 +269,23 @@ impl ForgeApp {
             let tree = self.render_tree(&doc.root, &tokens, mode, &ctx, cx);
             cards.push(
                 v_flex()
-                    .gap(px(4.0))
+                    .gap(px(6.0))
                     .child(
                         Label::new(state_label(*state))
                             .id(("matrix_state", index))
-                            .text_size(px(11.0))
-                            .font_weight(FontWeight(600.0))
+                            .text_size(px(12.0))
+                            .font_weight(FontWeight(500.0))
                             .text_color(th.fg_secondary),
                     )
                     .child(
                         div()
                             .w(px(300.0))
                             .h(px(186.0))
-                            .rounded(px(8.0))
+                            .rounded(th.radius_md)
                             .overflow_hidden()
                             .border_1()
                             .border_color(th.border)
-                            .bg(th.bg_surface)
+                            .bg(th.bg_elevated)
                             .child(tree),
                     )
                     .into_any_element(),
@@ -297,23 +296,23 @@ impl ForgeApp {
             .w_full()
             .h(px(236.0))
             .bg(th.bg_surface)
-            .border_1()
+            .border_t_1()
             .border_color(th.border)
             .child(
                 h_flex()
                     .px(px(12.0))
-                    .py(px(6.0))
+                    .py(px(8.0))
                     .items_center()
                     .justify_between()
                     .child(
                         Label::new(format!("State matrix · {}", doc.name))
-                            .text_size(px(11.0))
+                            .text_size(px(12.5))
                             .font_weight(FontWeight(600.0))
                             .text_color(th.fg_secondary),
                     )
                     .child(
                         Label::new("Side-by-side native artboards for the selected component")
-                            .text_size(px(10.0))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted),
                     ),
             )
@@ -336,47 +335,51 @@ impl ForgeApp {
         Some(
             div()
                 .absolute()
-                .top(px(12.0))
+                .top(px(14.0))
                 .left(px(0.0))
                 .right(px(0.0))
                 .flex()
                 .justify_center()
                 .child(
                     h_flex()
-                        .gap(px(8.0))
+                        .gap(px(10.0))
                         .items_center()
-                        .px(px(10.0))
-                        .py(px(8.0))
-                        .rounded(th.radius_md)
+                        .px(px(14.0))
+                        .py(px(10.0))
+                        .rounded(th.radius_lg)
                         .bg(th.bg_elevated)
                         .border_1()
-                        .border_color(th.accent)
+                        .border_color(th.border_strong)
                         .shadow_lg()
                         .child(
                             Label::new("Edit text")
-                                .text_size(px(11.0))
+                                .text_size(px(12.0))
                                 .text_color(th.fg_muted),
                         )
-                        .child(div().w(px(320.0)).child(Input::new(&entity).small()))
-                        .child(
-                            Button::new("inline_apply")
-                                .primary()
-                                .small()
-                                .label("Apply")
-                                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                                    this.commit_inline_edit(cx);
-                                })),
-                        )
-                        .child(
-                            Button::new("inline_cancel")
-                                .ghost()
-                                .small()
-                                .label("Cancel")
-                                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                                    this.inline_edit = None;
-                                    cx.notify();
-                                })),
-                        ),
+                        .child(div().w(px(340.0)).child(studio_input(&entity, th)))
+                        .child(cta_button(
+                            key_id("inline_apply"),
+                            None,
+                            "Apply",
+                            true,
+                            th,
+                            cx,
+                            move |this, _w, cx| {
+                                this.commit_inline_edit(cx);
+                            },
+                        ))
+                        .child(chip_button(
+                            key_id("inline_cancel"),
+                            "Cancel",
+                            false,
+                            true,
+                            th,
+                            cx,
+                            move |this, _w, cx| {
+                                this.inline_edit = None;
+                                cx.notify();
+                            },
+                        )),
                 )
                 .into_any_element(),
         )
@@ -399,8 +402,8 @@ impl ForgeApp {
         let description = node.props.description.clone();
         let mut card = v_flex()
             .w(px(if is_popover { 340.0 } else { 440.0 }))
-            .gap(px(10.0))
-            .p(px(18.0))
+            .gap(px(12.0))
+            .p(px(20.0))
             .rounded(th.radius_lg)
             .bg(th.bg_elevated)
             .border_1()
@@ -414,7 +417,7 @@ impl ForgeApp {
             )
             .child(
                 Label::new(title)
-                    .text_size(px(16.0))
+                    .text_size(px(17.0))
                     .font_weight(FontWeight(600.0))
                     .text_color(th.fg_primary),
             );
@@ -438,24 +441,30 @@ impl ForgeApp {
             h_flex()
                 .justify_end()
                 .gap(px(8.0))
-                .child(
-                    Button::new("dialog_secondary")
-                        .ghost()
-                        .label("Cancel")
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.interactive_dialog = None;
-                            cx.notify();
-                        })),
-                )
-                .child(
-                    Button::new("dialog_primary")
-                        .primary()
-                        .label(if is_popover { "Got it" } else { "Confirm" })
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.interactive_dialog = None;
-                            this.toast_success("Dialog action confirmed (wire on_click in exported Rust)", cx);
-                        })),
-                ),
+                .child(chip_button(
+                    key_id("dialog_secondary"),
+                    "Cancel",
+                    false,
+                    true,
+                    th,
+                    cx,
+                    move |this, _window, cx| {
+                        this.interactive_dialog = None;
+                        cx.notify();
+                    },
+                ))
+                .child(cta_button(
+                    key_id("dialog_primary"),
+                    None,
+                    if is_popover { "Got it" } else { "Confirm" },
+                    true,
+                    th,
+                    cx,
+                    move |this, _window, cx| {
+                        this.interactive_dialog = None;
+                        this.toast_success("Dialog action confirmed (wire on_click in exported Rust)", cx);
+                    },
+                )),
         );
         Some(
             div()
@@ -467,7 +476,7 @@ impl ForgeApp {
                 .flex()
                 .items_center()
                 .justify_center()
-                .bg(rgba(0x0000_0073))
+                .bg(rgba(0x0000_0080))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|this, _event: &MouseDownEvent, window, cx| {
@@ -562,12 +571,12 @@ impl ForgeApp {
             );
             left = left.child(
                 div()
-                    .px(px(6.0))
-                    .py(px(2.0))
-                    .rounded(px(4.0))
+                    .px(px(8.0))
+                    .py(px(3.0))
+                    .rounded(th.radius_sm)
                     .bg(th.accent)
                     .text_color(th.fg_on_accent)
-                    .text_size(px(10.0))
+                    .text_size(px(11.0))
                     .font_weight(FontWeight(600.0))
                     .child(tag),
             );
@@ -604,7 +613,7 @@ impl ForgeApp {
         } else {
             left = left.child(
                 div()
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted)
                     .child("No selection · click a widget on the canvas"),
             );
@@ -623,7 +632,7 @@ impl ForgeApp {
         }
         let right = match right_text {
             Some(text) => div()
-                .text_size(px(10.0))
+                .text_size(px(11.0))
                 .text_color(th.fg_secondary)
                 .child(text)
                 .into_any_element(),
@@ -632,15 +641,13 @@ impl ForgeApp {
         h_flex()
             .w_full()
             .flex_none()
-            .min_h(px(30.0))
-            .px(px(8.0))
-            .py(px(3.0))
-            .gap(px(8.0))
+            .min_h(px(32.0))
+            .px(px(12.0))
+            .py(px(4.0))
+            .gap(px(10.0))
             .items_center()
             .justify_between()
-            .bg(th.bg_surface)
-            .border_1()
-            .border_color(th.border)
+            .bg(th.bg_canvas)
             .child(left)
             .child(right)
             .into_any_element()

@@ -1,19 +1,16 @@
 //! Bottom dock: AI Studio, Generated Rust viewer (real gpui-kit Editor with
 //! syntax highlighting), and Problems / Compiler panel.
 
-use crate::inspector::chip_button;
+use crate::inspector::{chip_button, cta_button, cta_icon_button, icon_chip_button};
 use crate::sandbox::{SandboxMode, SandboxStatus};
-use crate::state::{
-    key_id, AiKind, AiLogTone, AiScope, BottomTab, CodeTab, ForgeApp,
-};
-use crate::theme::StudioTheme;
+use crate::state::{key_id, AiKind, AiLogTone, AiScope, BottomTab, CodeTab, ForgeApp};
+use crate::theme::{studio_input, StudioTheme, STUDIO_MONO};
 use forge_core::util::to_snake_case;
 use forge_core::validate::Severity;
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Editor, Input};
+use gpui_kit::component::input::Editor;
 use gpui_kit::component::label::Label;
-use gpui_kit::component::{h_flex, v_flex, Disableable as _, Icon, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::*;
 
 impl ForgeApp {
@@ -30,7 +27,7 @@ impl ForgeApp {
             (BottomTab::Code, "Generated Rust", IconName::FileCode, None),
             (
                 BottomTab::Problems,
-                "Problems / Compiler",
+                "Problems",
                 IconName::TriangleAlert,
                 Some((errors, warnings)),
             ),
@@ -39,9 +36,9 @@ impl ForgeApp {
             .w_full()
             .items_center()
             .justify_between()
-            .px(px(8.0))
+            .px(px(10.0))
             .py(px(4.0))
-            .border_1()
+            .border_t_1()
             .border_color(th.border)
             .bg(th.bg_surface);
         let mut tabs_left = h_flex().gap(px(2.0)).items_center();
@@ -63,18 +60,25 @@ impl ForgeApp {
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(4.0))
-                    .px(px(8.0))
+                    .gap(px(5.0))
+                    .px(px(9.0))
                     .py(px(4.0))
                     .rounded(th.radius_sm)
                     .bg(bg)
-                    .hover(move |style| style.bg(th.bg_muted))
+                    .cursor_pointer()
+                    .hover(move |style| {
+                        if selected {
+                            style
+                        } else {
+                            style.bg(th.bg_muted).text_color(th.fg_secondary)
+                        }
+                    })
                     .text_color(fg)
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .font_weight(if selected {
                         FontWeight(600.0)
                     } else {
-                        FontWeight(400.0)
+                        FontWeight(450.0)
                     })
                     .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                         if this.bottom_tab == tab && !this.bottom_collapsed {
@@ -85,25 +89,26 @@ impl ForgeApp {
                         }
                         cx.notify();
                     }))
-                    .child(Icon::new(icon).size(px(12.0)).text_color(fg))
+                    .child(Icon::new(icon).size(px(13.0)).text_color(fg))
                     .child(label_text),
             );
         }
-        let collapse_label = if self.bottom_collapsed { "▴ Show" } else { "▾ Hide" };
-        tab_row = tab_row
-            .child(tabs_left)
-            .child(chip_button(
-                key_id("dock_toggle"),
-                collapse_label,
-                false,
-                true,
-                &th,
-                cx,
-                move |this, _w, cx| {
-                    this.bottom_collapsed = !this.bottom_collapsed;
-                    cx.notify();
-                },
-            ));
+        tab_row = tab_row.child(tabs_left).child(icon_chip_button(
+            key_id("dock_toggle"),
+            if self.bottom_collapsed {
+                IconName::ChevronUp
+            } else {
+                IconName::ChevronDown
+            },
+            false,
+            true,
+            &th,
+            cx,
+            move |this, _w, cx| {
+                this.bottom_collapsed = !this.bottom_collapsed;
+                cx.notify();
+            },
+        ));
 
         let mut dock = v_flex()
             .size_full()
@@ -156,11 +161,7 @@ impl ForgeApp {
                     cx.notify();
                 },
             ))
-            .child(
-                Label::new("·")
-                    .text_size(px(11.0))
-                    .text_color(th.fg_muted),
-            )
+            .child(div().w(px(6.0)))
             .child(chip_button(
                 key_id("ai_scope_whole"),
                 "Whole component",
@@ -198,8 +199,8 @@ impl ForgeApp {
             .child(div().flex_1())
             .child(
                 Label::new(status_text)
-                    .text_size(px(10.0))
-                    .text_color(if self.ai.streaming { th.accent } else { th.fg_muted }),
+                    .text_size(px(11.5))
+                    .text_color(if self.ai.streaming { th.fg_primary } else { th.fg_muted }),
             )
             .child(chip_button(
                 key_id("ai_open_settings"),
@@ -219,40 +220,43 @@ impl ForgeApp {
             content.push(
                 h_flex()
                     .w_full()
-                    .gap(px(8.0))
+                    .gap(px(12.0))
                     .items_center()
-                    .px(px(10.0))
-                    .py(px(8.0))
-                    .rounded(th.radius_md)
-                    .bg(th.bg_accent)
+                    .px(px(14.0))
+                    .py(px(12.0))
+                    .rounded(th.radius_lg)
+                    .bg(th.bg_elevated)
                     .border_1()
-                    .border_color(th.accent)
-                    .child(Icon::new(IconName::Sparkles).size(px(18.0)).text_color(th.accent))
+                    .border_color(th.border)
+                    .child(Icon::new(IconName::Sparkles).size(px(18.0)).text_color(th.fg_secondary))
                     .child(
                         v_flex()
                             .flex_1()
-                            .gap(px(2.0))
+                            .min_w_0()
+                            .gap(px(3.0))
                             .child(
                                 Label::new(format!("No API key configured for {provider_label}"))
-                                    .text_size(px(12.0))
+                                    .text_size(px(13.0))
                                     .font_weight(FontWeight(600.0))
                                     .text_color(th.fg_primary),
                             )
                             .child(
                                 Label::new("Bring your own key: Anthropic, OpenAI, Gemini or any OpenAI-compatible endpoint (Ollama, LM Studio, vLLM, OpenRouter). Keys are stored in Windows Credential Manager, never in project files.")
-                                    .text_size(px(10.5))
+                                    .text_size(px(11.5))
                                     .text_color(th.fg_secondary),
                             ),
                     )
-                    .child(
-                        Button::new(("dock", key_id("ai_onboard_settings")))
-                            .primary()
-                            .small()
-                            .label("Open Settings")
-                            .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                                this.open_settings(cx);
-                            })),
-                    )
+                    .child(cta_button(
+                        key_id("ai_onboard_settings"),
+                        Some(IconName::Settings),
+                        "Open Settings",
+                        true,
+                        &th,
+                        cx,
+                        move |this, _w, cx| {
+                            this.open_settings(cx);
+                        },
+                    ))
                     .into_any_element(),
             );
         }
@@ -270,33 +274,33 @@ impl ForgeApp {
             content.push(
                 h_flex()
                     .w_full()
-                    .gap(px(8.0))
+                    .gap(px(10.0))
                     .items_center()
                     .justify_between()
-                    .px(px(10.0))
-                    .py(px(6.0))
-                    .rounded(th.radius_md)
-                    .bg(th.bg_accent)
+                    .px(px(14.0))
+                    .py(px(10.0))
+                    .rounded(th.radius_lg)
+                    .bg(th.bg_elevated)
                     .border_1()
-                    .border_color(th.accent)
+                    .border_color(th.border)
                     .child(
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .gap(px(1.0))
+                            .gap(px(2.0))
                             .child(
                                 Label::new(format!(
                                     "{kind_label} · {summary} ({} attempt{})",
                                     pending.attempts,
                                     if pending.attempts == 1 { "" } else { "s" }
                                 ))
-                                .text_size(px(11.0))
+                                .text_size(px(12.0))
                                 .font_weight(FontWeight(600.0))
                                 .text_color(th.fg_primary),
                             )
                             .child(
                                 Label::new("Live preview updated. Keep to save, or Revert to restore the previous state.")
-                                    .text_size(px(9.5))
+                                    .text_size(px(11.0))
                                     .text_color(th.fg_muted),
                             ),
                     )
@@ -317,10 +321,10 @@ impl ForgeApp {
                                     cx.notify();
                                 },
                             ))
-                            .child(chip_button(
+                            .child(cta_button(
                                 key_id("ai_keep"),
+                                None,
                                 "Keep",
-                                true,
                                 true,
                                 &th,
                                 cx,
@@ -344,9 +348,20 @@ impl ForgeApp {
         let mut transcript: Vec<AnyElement> = Vec::new();
         if self.ai.log.is_empty() && !self.ai.streaming {
             transcript.push(
-                Label::new("Describe a screen to generate, or select a node and ask for a refinement. Refinements are sent as typed PatchOps over the current ComponentDoc — never a full regeneration.")
-                    .text_size(px(10.5))
-                    .text_color(th.fg_muted)
+                v_flex()
+                    .w_full()
+                    .items_center()
+                    .py(px(18.0))
+                    .gap(px(8.0))
+                    .child(Icon::new(IconName::Sparkles).size(px(22.0)).text_color(th.fg_muted))
+                    .child(
+                        div()
+                            .max_w(px(520.0))
+                            .text_center()
+                            .text_size(px(12.5))
+                            .text_color(th.fg_muted)
+                            .child("Describe a screen to generate, or select a node and ask for a refinement. Refinements are sent as typed PatchOps over the current ComponentDoc — never a full regeneration."),
+                    )
                     .into_any_element(),
             );
         }
@@ -356,12 +371,12 @@ impl ForgeApp {
                 transcript.push(
                     h_flex().w_full().justify_end().child(
                         div()
-                            .max_w(px(560.0))
-                            .px(px(8.0))
-                            .py(px(4.0))
-                            .rounded(th.radius_md)
+                            .max_w(px(600.0))
+                            .px(px(14.0))
+                            .py(px(8.0))
+                            .rounded(th.radius_lg)
                             .bg(th.bg_accent)
-                            .text_size(px(11.0))
+                            .text_size(px(12.5))
                             .text_color(th.fg_primary)
                             .child(text),
                     )
@@ -377,9 +392,9 @@ impl ForgeApp {
                 transcript.push(
                     div()
                         .w_full()
-                        .px(px(8.0))
+                        .px(px(4.0))
                         .py(px(3.0))
-                        .text_size(px(11.0))
+                        .text_size(px(12.5))
                         .text_color(color)
                         .child(text)
                         .into_any_element(),
@@ -395,12 +410,13 @@ impl ForgeApp {
             transcript.push(
                 div()
                     .w_full()
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .rounded(th.radius_sm)
+                    .px(px(12.0))
+                    .py(px(8.0))
+                    .rounded(th.radius_md)
+                    .bg(th.bg_muted)
                     .border_1()
                     .border_color(th.border)
-                    .text_size(px(10.5))
+                    .text_size(px(12.0))
                     .text_color(th.fg_secondary)
                     .child(stream)
                     .into_any_element(),
@@ -409,9 +425,9 @@ impl ForgeApp {
         if let Some(failure) = self.ai.failure.clone() {
             let mut fail_box = v_flex()
                 .w_full()
-                .gap(px(4.0))
-                .px(px(8.0))
-                .py(px(6.0))
+                .gap(px(6.0))
+                .px(px(12.0))
+                .py(px(10.0))
                 .rounded(th.radius_md)
                 .border_1()
                 .border_color(th.danger)
@@ -423,24 +439,26 @@ impl ForgeApp {
                         .items_center()
                         .child(
                             Label::new(failure.message.clone())
-                                .text_size(px(11.0))
+                                .text_size(px(12.0))
                                 .text_color(th.danger),
                         ),
                 );
             if let Some(raw) = failure.raw.clone() {
-                let mono = self.project.tokens.typography.mono_family.clone();
+                let mono = STUDIO_MONO;
                 let raw_preview: String = raw.chars().take(6000).collect();
                 fail_box = fail_box
                     .child(
                         div()
                             .id("ai_raw_scroll")
                             .w_full()
-                            .max_h(px(92.0))
+                            .max_h(px(96.0))
                             .overflow_y_scroll()
                             .rounded(th.radius_sm)
                             .bg(th.bg_canvas)
-                            .p(px(6.0))
-                            .text_size(px(9.5))
+                            .border_1()
+                            .border_color(th.border)
+                            .p(px(8.0))
+                            .text_size(px(11.0))
                             .font_family(mono)
                             .text_color(th.fg_secondary)
                             .child(raw_preview),
@@ -484,10 +502,10 @@ impl ForgeApp {
             ("add_accessibility", "Add a11y labels"),
             ("split_reusable", "Split into reusable"),
         ];
-        let mut quick_row = h_flex().w_full().flex_wrap().gap(px(3.0)).items_center();
+        let mut quick_row = h_flex().w_full().flex_wrap().gap(px(4.0)).items_center();
         quick_row = quick_row.child(
             Label::new("Quick actions")
-                .text_size(px(10.0))
+                .text_size(px(11.0))
                 .text_color(th.fg_muted),
         );
         for (id, label) in quick_actions {
@@ -502,41 +520,47 @@ impl ForgeApp {
             ));
         }
 
-        // Prompt input
+        // Prompt composer: rounded field with a circular send button.
         let prompt_entity = self.ai_prompt.clone();
         let send_disabled = self.ai.streaming;
         let input_row = h_flex()
             .w_full()
-            .gap(px(6.0))
+            .gap(px(8.0))
             .items_center()
+            .px(px(12.0))
+            .py(px(6.0))
+            .rounded(th.radius_lg)
+            .bg(th.bg_elevated)
+            .border_1()
+            .border_color(if self.ai.streaming { th.border } else { th.border_strong })
             .child(
-                div()
-                    .flex_1()
-                    .child(Input::new(&prompt_entity).small()),
+                div().flex_1().min_w_0().child(
+                    studio_input(&prompt_entity, &th).appearance(false),
+                ),
             )
             .child(
-                Button::new(("dock", key_id("ai_send")))
-                    .primary()
-                    .small()
-                    .label(if self.ai.streaming { "Running…" } else { "Send" })
-                    .disabled(send_disabled)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.submit_ai_prompt(window, cx);
-                    })),
-            )
-            .child(
-                Label::new("Ctrl+Enter")
-                    .text_size(px(9.5))
+                Label::new(if self.ai.streaming { "Running…" } else { "Ctrl+Enter" })
+                    .text_size(px(11.0))
                     .text_color(th.fg_muted),
-            );
+            )
+            .child(cta_icon_button(
+                key_id("ai_send"),
+                IconName::ArrowUp,
+                !send_disabled,
+                &th,
+                cx,
+                move |this, window, cx| {
+                    this.submit_ai_prompt(window, cx);
+                },
+            ));
 
         let _ = window;
         v_flex()
             .size_full()
             .min_h_0()
             .w_full()
-            .p(px(8.0))
-            .gap(px(6.0))
+            .p(px(12.0))
+            .gap(px(8.0))
             .child(top)
             .child(
                 div()
@@ -545,7 +569,7 @@ impl ForgeApp {
                     .min_h_0()
                     .w_full()
                     .overflow_y_scroll()
-                    .child(v_flex().w_full().gap(px(4.0)).children(content).children(transcript)),
+                    .child(v_flex().w_full().gap(px(8.0)).children(content).children(transcript)),
             )
             .child(quick_row)
             .child(input_row)
@@ -573,17 +597,24 @@ impl ForgeApp {
             tabs_left = tabs_left.child(
                 div()
                     .id(("codetab", key_id(label)))
-                    .px(px(8.0))
-                    .py(px(3.0))
+                    .px(px(9.0))
+                    .py(px(4.0))
                     .rounded(th.radius_sm)
                     .bg(bg)
-                    .hover(move |style| style.bg(th.bg_muted))
+                    .cursor_pointer()
+                    .hover(move |style| {
+                        if selected {
+                            style
+                        } else {
+                            style.bg(th.bg_muted).text_color(th.fg_secondary)
+                        }
+                    })
                     .text_color(fg)
-                    .text_size(px(10.5))
+                    .text_size(px(12.0))
                     .font_weight(if selected {
                         FontWeight(600.0)
                     } else {
-                        FontWeight(400.0)
+                        FontWeight(450.0)
                     })
                     .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                         this.code_tab = tab;
@@ -641,13 +672,17 @@ impl ForgeApp {
         }
         let active_name = self.active_doc().name.clone();
 
-        let export_button = Button::new(("dock", key_id("write_to_project")))
-            .primary()
-            .small()
-            .label("Write to Project")
-            .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+        let export_button = cta_button(
+            key_id("write_to_project"),
+            Some(IconName::Save),
+            "Write to Project",
+            true,
+            &th,
+            cx,
+            move |this, _w, cx| {
                 this.export_rust(cx);
-            }));
+            },
+        );
 
         let read_only_note = match self.code_tab {
             CodeTab::Diff => self
@@ -663,9 +698,10 @@ impl ForgeApp {
             .size_full()
             .min_h_0()
             .w_full()
-            .px(px(8.0))
-            .pb(px(8.0))
-            .gap(px(5.0))
+            .px(px(12.0))
+            .pb(px(12.0))
+            .pt(px(6.0))
+            .gap(px(8.0))
             .child(header.child(tabs_left).child(
                 h_flex()
                     .gap(px(3.0))
@@ -708,12 +744,12 @@ impl ForgeApp {
                     .justify_between()
                     .child(
                         Label::new(format!("{file_label}  ·  {line_count} lines"))
-                            .text_size(px(10.0))
+                            .text_size(px(11.5))
                             .text_color(th.fg_muted),
                     )
                     .child(
                         Label::new(format!("{read_only_note}  ·  {active_name}"))
-                            .text_size(px(9.5))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted),
                     ),
             )
@@ -722,15 +758,18 @@ impl ForgeApp {
                     .flex_1()
                     .min_h_0()
                     .w_full()
-                    .rounded(th.radius_sm)
+                    .rounded(th.radius_md)
                     .border_1()
                     .border_color(th.border)
+                    .bg(th.bg_canvas)
                     .overflow_hidden()
                     .child(
                         Editor::new(&entity)
                             .readonly(true)
                             .bordered(false)
                             .appearance(false)
+                            .bg(th.bg_canvas)
+                            .text_color(th.fg_primary)
                             .size_full(),
                     ),
             )
@@ -745,7 +784,7 @@ impl ForgeApp {
         let sandbox_mode = self.sandbox.mode;
         let logs: Vec<String> = self.sandbox.logs.clone();
         let issues = self.problems.clone();
-        let mono = self.project.tokens.typography.mono_family.clone();
+        let mono = STUDIO_MONO;
         let active_name = self.active_doc().name.clone();
         let log_count = logs.len();
 
@@ -753,14 +792,14 @@ impl ForgeApp {
         header = header
             .child(
                 Label::new(format!("{errors} errors · {warnings} warnings"))
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .font_weight(FontWeight(600.0))
                     .text_color(if errors > 0 { th.danger } else { th.success }),
             )
             .child(div().w(px(6.0)))
             .child(chip_button(
                 key_id("sb_check"),
-                "Check Rust",
+                "Check",
                 sandbox_mode == Some(SandboxMode::Check) && running,
                 !running,
                 &th,
@@ -769,7 +808,7 @@ impl ForgeApp {
             ))
             .child(chip_button(
                 key_id("sb_run"),
-                "Run Sandbox",
+                "Run",
                 sandbox_mode == Some(SandboxMode::Run) && running,
                 !running,
                 &th,
@@ -790,9 +829,9 @@ impl ForgeApp {
             ))
             .child(
                 Label::new(sandbox_status)
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(if running {
-                        th.accent
+                        th.fg_primary
                     } else if self.sandbox.status == SandboxStatus::Failed {
                         th.danger
                     } else {
@@ -818,28 +857,31 @@ impl ForgeApp {
             let mut row = h_flex()
                 .id(("issue", row_hash))
                 .w_full()
-                .gap(px(6.0))
+                .gap(px(8.0))
                 .items_start()
-                .px(px(6.0))
-                .py(px(2.0))
+                .px(px(8.0))
+                .py(px(4.0))
                 .rounded(th.radius_sm)
                 .hover(move |style| style.bg(th.bg_muted))
                 .child(
                     div()
-                        .text_size(px(9.5))
+                        .w(px(36.0))
+                        .flex_none()
+                        .text_size(px(11.0))
                         .font_weight(FontWeight(600.0))
                         .text_color(severity_color)
                         .child(severity_label),
                 )
                 .child(
                     div()
-                        .text_size(px(9.5))
+                        .text_size(px(11.0))
                         .text_color(th.fg_muted)
                         .child(issue.code.clone()),
                 )
                 .child(
                     div()
-                        .text_size(px(10.5))
+                        .flex_1()
+                        .text_size(px(12.0))
                         .text_color(th.fg_secondary)
                         .child(issue.message.clone()),
                 );
@@ -856,22 +898,24 @@ impl ForgeApp {
                         .iter()
                         .position(|doc| doc.name == component)
                     {
-                        row = row.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            if this.active_component != index {
-                                this.switch_component(index, window, cx);
-                            }
-                            if let Some(node_id) = node_id {
-                                this.select_node(Some(node_id), cx);
-                            }
-                            this.focus_handle.focus(window, cx);
-                            cx.notify();
-                        }));
+                        row = row
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                if this.active_component != index {
+                                    this.switch_component(index, window, cx);
+                                }
+                                if let Some(node_id) = node_id {
+                                    this.select_node(Some(node_id), cx);
+                                }
+                                this.focus_handle.focus(window, cx);
+                                cx.notify();
+                            }));
                     }
                 }
                 if !component_label.is_empty() {
                     row = row.child(
                         div()
-                            .text_size(px(9.5))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted)
                             .child(component_label),
                     );
@@ -881,9 +925,12 @@ impl ForgeApp {
         }
         if issue_rows.is_empty() {
             issue_rows.push(
-                Label::new("No validation issues — the IR is clean.")
-                    .text_size(px(10.5))
+                div()
+                    .px(px(8.0))
+                    .py(px(6.0))
+                    .text_size(px(12.0))
                     .text_color(th.fg_muted)
+                    .child("No validation issues — the IR is clean.")
                     .into_any_element(),
             );
         }
@@ -893,7 +940,7 @@ impl ForgeApp {
         for line in &logs[start..] {
             let trimmed = line.trim_start();
             let color = if line.starts_with('$') {
-                th.accent
+                th.fg_primary
             } else if trimmed.starts_with("error") || line.contains(": error") || line.contains("error[") {
                 th.danger
             } else if trimmed.starts_with("warning") || line.contains(": warning") || line.contains("warning[") {
@@ -910,8 +957,8 @@ impl ForgeApp {
             };
             log_lines.push(
                 div()
-                    .text_size(px(9.5))
-                    .font_family(mono.clone())
+                    .text_size(px(11.0))
+                    .font_family(mono)
                     .text_color(color)
                     .child(text)
                     .into_any_element(),
@@ -919,9 +966,10 @@ impl ForgeApp {
         }
         if log_lines.is_empty() {
             log_lines.push(
-                Label::new("Run Check Rust to compile the exported gpui-kit code with `cargo check` inside .gpui-forge/sandbox. The first run builds gpui-kit in a shared cache under %LOCALAPPDATA%\\GPUIForge\\sandbox-target; later runs are incremental.")
-                    .text_size(px(10.0))
+                div()
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted)
+                    .child("Run Check to compile the exported gpui-kit code with `cargo check` inside .gpui-forge/sandbox. The first run builds gpui-kit in a shared cache under %LOCALAPPDATA%\\GPUIForge\\sandbox-target; later runs are incremental.")
                     .into_any_element(),
             );
         }
@@ -931,22 +979,22 @@ impl ForgeApp {
             .size_full()
             .min_h_0()
             .w_full()
-            .p(px(8.0))
-            .gap(px(5.0))
+            .p(px(12.0))
+            .gap(px(8.0))
             .child(header)
             .child(
                 h_flex()
                     .w_full()
-                    .gap(px(8.0))
+                    .gap(px(12.0))
                     .items_start()
                     .child(
                         v_flex()
-                            .w(px(300.0))
+                            .w(px(320.0))
                             .flex_none()
-                            .gap(px(2.0))
+                            .gap(px(4.0))
                             .child(
                                 Label::new(format!("Validation & accessibility ({})", issues.len()))
-                                    .text_size(px(10.0))
+                                    .text_size(px(11.5))
                                     .font_weight(FontWeight(600.0))
                                     .text_color(th.fg_secondary),
                             )
@@ -963,10 +1011,10 @@ impl ForgeApp {
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .gap(px(2.0))
+                            .gap(px(4.0))
                             .child(
                                 Label::new(format!("Sandbox compiler output ({log_count} lines)"))
-                                    .text_size(px(10.0))
+                                    .text_size(px(11.5))
                                     .font_weight(FontWeight(600.0))
                                     .text_color(th.fg_secondary),
                             )
@@ -976,11 +1024,11 @@ impl ForgeApp {
                                     .w_full()
                                     .h(px(168.0))
                                     .overflow_y_scroll()
-                                    .rounded(th.radius_sm)
+                                    .rounded(th.radius_md)
                                     .bg(th.bg_canvas)
                                     .border_1()
                                     .border_color(th.border)
-                                    .p(px(6.0))
+                                    .p(px(8.0))
                                     .child(v_flex().w_full().gap(px(1.0)).children(log_lines)),
                             ),
                     ),

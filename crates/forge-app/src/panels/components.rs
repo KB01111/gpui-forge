@@ -6,7 +6,7 @@ use crate::theme::StudioTheme;
 use forge_core::registry::spec;
 use forge_core::templates::TEMPLATES;
 use gpui_kit::component::label::Label;
-use gpui_kit::component::{h_flex, v_flex, Icon, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::*;
 
 impl ForgeApp {
@@ -40,10 +40,11 @@ impl ForgeApp {
                 div()
                     .id(("comp_row", key_id(&format!("comp_{name}_{index}"))))
                     .w_full()
-                    .px(px(8.0))
-                    .py(px(5.0))
+                    .px(px(10.0))
+                    .py(px(7.0))
                     .rounded(th.radius_sm)
                     .bg(bg)
+                    .cursor_pointer()
                     .hover(move |style| style.bg(th.bg_muted))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.switch_component(index, window, cx);
@@ -51,7 +52,7 @@ impl ForgeApp {
                     .child(
                         v_flex()
                             .w_full()
-                            .gap(px(1.0))
+                            .gap(px(2.0))
                             .child(
                                 h_flex()
                                     .w_full()
@@ -59,21 +60,21 @@ impl ForgeApp {
                                     .items_center()
                                     .child(
                                         div()
-                                            .text_size(px(11.5))
-                                            .font_weight(FontWeight(600.0))
+                                            .text_size(px(12.5))
+                                            .font_weight(FontWeight(500.0))
                                             .text_color(fg)
                                             .child(name),
                                     )
                                     .child(
                                         div()
-                                            .text_size(px(9.5))
+                                            .text_size(px(11.0))
                                             .text_color(th.fg_muted)
                                             .child(format!("{node_count} nodes")),
                                     ),
                             )
                             .child(
                                 div()
-                                    .text_size(px(10.0))
+                                    .text_size(px(11.0))
                                     .text_color(th.fg_muted)
                                     .child(if description.trim().is_empty() {
                                         format!("{} state vars · reusable component", state_count)
@@ -98,34 +99,35 @@ impl ForgeApp {
                     .gap(px(8.0))
                     .items_start()
                     .px(px(6.0))
-                    .py(px(5.0))
+                    .py(px(6.0))
                     .rounded(th.radius_sm)
                     .hover(move |style| style.bg(th.bg_muted))
                     .child(
                         div()
-                            .size(px(24.0))
+                            .size(px(28.0))
+                            .flex_none()
                             .rounded(th.radius_sm)
                             .bg(th.bg_muted)
                             .flex()
                             .items_center()
                             .justify_center()
-                            .child(Icon::new(icon).small().text_color(th.accent)),
+                            .child(Icon::new(icon).size(px(14.0)).text_color(th.fg_secondary)),
                     )
                     .child(
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .gap(px(1.0))
+                            .gap(px(2.0))
                             .child(
                                 div()
-                                    .text_size(px(11.0))
-                                    .font_weight(FontWeight(600.0))
+                                    .text_size(px(12.0))
+                                    .font_weight(FontWeight(500.0))
                                     .text_color(th.fg_primary)
                                     .child(name),
                             )
                             .child(
                                 div()
-                                    .text_size(px(9.5))
+                                    .text_size(px(11.0))
                                     .text_color(th.fg_muted)
                                     .child(description),
                             ),
@@ -153,16 +155,16 @@ impl ForgeApp {
             .child(
                 v_flex()
                     .w_full()
-                    .p(px(8.0))
-                    .gap(px(8.0))
+                    .p(px(10.0))
+                    .gap(px(10.0))
                     .child(
                         h_flex()
                             .w_full()
                             .justify_between()
                             .items_center()
                             .child(
-                                Label::new(format!("PROJECT COMPONENTS ({})", components.len()))
-                                    .text_size(px(9.5))
+                                Label::new(format!("Project components ({})", components.len()))
+                                    .text_size(px(11.5))
                                     .font_weight(FontWeight(600.0))
                                     .text_color(th.fg_muted),
                             )
@@ -181,21 +183,21 @@ impl ForgeApp {
                     .children(rows)
                     .child(div().w_full().h(px(1.0)).bg(th.border))
                     .child(
-                        Label::new("STARTER TEMPLATES")
-                            .text_size(px(9.5))
+                        Label::new("Starter templates")
+                            .text_size(px(11.5))
                             .font_weight(FontWeight(600.0))
                             .text_color(th.fg_muted),
                     )
                     .child(
                         Label::new("Drop in a production-ready layout, then refine it with AI or the Inspector.")
-                            .text_size(px(10.0))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted),
                     )
                     .children(templates)
                     .child(div().w_full().h(px(1.0)).bg(th.border))
                     .child(
-                        Label::new("REGISTRY")
-                            .text_size(px(9.5))
+                        Label::new("Registry")
+                            .text_size(px(11.5))
                             .font_weight(FontWeight(600.0))
                             .text_color(th.fg_muted),
                     )
@@ -204,7 +206,7 @@ impl ForgeApp {
                             "{} native gpui-kit widgets are available in the Insert palette and can be nested freely. Use ComponentRef to compose your own components inside others.",
                             forge_core::NodeKind::ALL.len()
                         ))
-                        .text_size(px(10.0))
+                        .text_size(px(11.0))
                         .text_color(th.fg_muted),
                     )
                     .child(
@@ -213,7 +215,7 @@ impl ForgeApp {
                             self.active_doc().name,
                             spec(self.active_doc().root.kind).display_name
                         ))
-                        .text_size(px(9.5))
+                        .text_size(px(11.0))
                         .text_color(th.fg_muted),
                     ),
             )
