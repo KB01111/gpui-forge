@@ -1305,7 +1305,7 @@ fn card_grid(scope: u128) -> Vec<ComponentDoc> {
 pub fn build_template(id: &str) -> Option<TemplateProject> {
     let (tokens, name, description, components) = match id {
         "data_table_dashboard" => (
-            tokens::shadcn_slate(),
+            tokens::neutral_mono(),
             "GPUI Forge Starter",
             "Sample dashboard with metrics, data table, alerts and a reusable status badge.",
             data_table_dashboard(2),

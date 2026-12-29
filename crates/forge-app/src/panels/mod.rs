@@ -23,10 +23,8 @@ impl ForgeApp {
             .items_center()
             .flex_wrap()
             .gap(px(1.0))
-            .px(px(6.0))
-            .py(px(6.0))
-            .border_1()
-            .border_color(th.border);
+            .px(px(4.0))
+            .py(px(8.0));
         for (tab, label, icon) in tabs {
             let selected = self.left_tab == tab;
             let bg = if selected {
@@ -41,18 +39,25 @@ impl ForgeApp {
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(4.0))
-                    .px(px(6.0))
-                    .py(px(4.0))
+                    .gap(px(3.0))
+                    .px(px(5.0))
+                    .py(px(5.0))
                     .rounded(th.radius_sm)
                     .bg(bg)
-                    .hover(move |style| style.bg(th.bg_muted))
+                    .cursor_pointer()
+                    .hover(move |style| {
+                        if selected {
+                            style
+                        } else {
+                            style.bg(th.bg_muted).text_color(th.fg_secondary)
+                        }
+                    })
                     .text_color(fg)
-                    .text_size(px(10.5))
+                    .text_size(px(11.5))
                     .font_weight(if selected {
                         FontWeight(600.0)
                     } else {
-                        FontWeight(400.0)
+                        FontWeight(450.0)
                     })
                     .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                         this.left_tab = tab;

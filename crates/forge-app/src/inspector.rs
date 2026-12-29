@@ -5,7 +5,7 @@ use crate::state::{
     all_icon_names, icon_or_default, key_id, ColorTarget, ForgeApp, IconTarget, MultilineField,
     TextField, TokenPickerState, IconPickerState, COMMON_ICONS,
 };
-use crate::theme::{color_to_hsla, resolve_hsla, StudioTheme};
+use crate::theme::{color_to_hsla, resolve_hsla, studio_input, studio_textarea, StudioTheme, STUDIO_MONO};
 use forge_core::icons::is_known_icon;
 use forge_core::patch::PatchOp;
 use forge_core::registry::{spec, FieldControl, FieldDef};
@@ -16,11 +16,11 @@ use forge_core::{
     StateOverride, StateVarType, TextAlign, ThemeMode, UiState,
 };
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::label::Label;
 use gpui_kit::component::switch::Switch;
-use gpui_kit::component::{h_flex, v_flex, Icon, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex, Disableable as _, Icon, Sizable as _};
 use gpui_kit::*;
 use serde_json::{json, Map, Value as JsonValue};
 use uuid::Uuid;
@@ -300,7 +300,7 @@ fn field_row(label: &str, child: AnyElement, th: &StudioTheme) -> AnyElement {
         .gap(px(3.0))
         .child(
             div()
-                .text_size(px(10.5))
+                .text_size(px(12.0))
                 .text_color(th.fg_muted)
                 .child(label.to_string()),
         )
@@ -329,35 +329,170 @@ where
     };
     let mut chip = div()
         .id(("chip", key))
-        .px(px(8.0))
-        .py(px(3.0))
+        .px(px(9.0))
+        .py(px(4.0))
         .rounded(th.radius_sm)
-        .border_1()
-        .border_color(if selected { th.accent } else { th.border })
         .bg(if selected {
             th.accent
         } else {
             StudioTheme::transparent()
         })
         .text_color(fg)
-        .text_size(px(11.0))
+        .text_size(px(11.5))
         .font_weight(if selected {
             FontWeight(600.0)
         } else {
-            FontWeight(400.0)
+            FontWeight(450.0)
         })
         .child(text.into());
     if enabled {
-        chip = chip.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            on_click(this, window, cx);
-            cx.notify();
-        }));
+        chip = chip
+            .cursor_pointer()
+            .hover(move |style| {
+                if selected {
+                    style.bg(th.accent_hover)
+                } else {
+                    style.bg(th.bg_muted).text_color(th.fg_primary)
+                }
+            })
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                on_click(this, window, cx);
+                cx.notify();
+            }));
+    } else {
+        chip = chip.opacity(0.45);
     }
     chip.into_any_element()
 }
 
-fn rust_code_box(code: &str, tokens: &DesignTokens, th: &StudioTheme) -> AnyElement {
-    let mono = tokens.typography.mono_family.clone();
+pub(crate) fn icon_chip_button<F>(
+    key: usize,
+    icon: IconName,
+    selected: bool,
+    enabled: bool,
+    th: &StudioTheme,
+    cx: &mut Context<ForgeApp>,
+    on_click: F,
+) -> AnyElement
+where
+    F: Fn(&mut ForgeApp, &mut Window, &mut Context<ForgeApp>) + 'static,
+{
+    let fg = if selected {
+        th.fg_on_accent
+    } else if enabled {
+        th.fg_secondary
+    } else {
+        th.fg_muted
+    };
+    let mut chip = h_flex()
+        .id(("icon_chip", key))
+        .items_center()
+        .justify_center()
+        .size(px(26.0))
+        .rounded(th.radius_sm)
+        .bg(if selected {
+            th.accent
+        } else {
+            StudioTheme::transparent()
+        })
+        .child(Icon::new(icon).size(px(14.0)).text_color(fg));
+    if enabled {
+        chip = chip
+            .cursor_pointer()
+            .hover(move |style| {
+                if selected {
+                    style.bg(th.accent_hover)
+                } else {
+                    style.bg(th.bg_muted)
+                }
+            })
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                on_click(this, window, cx);
+                cx.notify();
+            }));
+    } else {
+        chip = chip.opacity(0.45);
+    }
+    chip.into_any_element()
+}
+
+pub(crate) fn cta_button<F>(
+    key: usize,
+    icon: Option<IconName>,
+    text: impl Into<SharedString>,
+    enabled: bool,
+    th: &StudioTheme,
+    cx: &mut Context<ForgeApp>,
+    on_click: F,
+) -> AnyElement
+where
+    F: Fn(&mut ForgeApp, &mut Window, &mut Context<ForgeApp>) + 'static,
+{
+    let mut button = Button::new(("cta", key))
+        .custom(
+            ButtonCustomVariant::new(cx)
+                .color(th.accent)
+                .foreground(th.fg_on_accent)
+                .hover_foreground(th.fg_on_accent)
+                .hover(th.accent_hover)
+                .active(th.accent_active),
+        )
+        .small()
+        .rounded(th.radius_sm)
+        .bg(th.accent)
+        .text_color(th.fg_on_accent)
+        .label(text.into());
+    if let Some(icon) = icon {
+        button = button.icon(icon);
+    }
+    if enabled {
+        button = button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            on_click(this, window, cx);
+            cx.notify();
+        }));
+    } else {
+        button = button.disabled(true);
+    }
+    button.into_any_element()
+}
+
+pub(crate) fn cta_icon_button<F>(
+    key: usize,
+    icon: IconName,
+    enabled: bool,
+    th: &StudioTheme,
+    cx: &mut Context<ForgeApp>,
+    on_click: F,
+) -> AnyElement
+where
+    F: Fn(&mut ForgeApp, &mut Window, &mut Context<ForgeApp>) + 'static,
+{
+    let mut button = Button::new(("cta_icon", key))
+        .custom(
+            ButtonCustomVariant::new(cx)
+                .color(th.accent)
+                .foreground(th.fg_on_accent)
+                .hover_foreground(th.fg_on_accent)
+                .hover(th.accent_hover)
+                .active(th.accent_active),
+        )
+        .icon(icon)
+        .rounded(px(999.0))
+        .bg(th.accent)
+        .text_color(th.fg_on_accent);
+    if enabled {
+        button = button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            on_click(this, window, cx);
+            cx.notify();
+        }));
+    } else {
+        button = button.disabled(true);
+    }
+    button.into_any_element()
+}
+
+fn rust_code_box(code: &str, th: &StudioTheme) -> AnyElement {
+    let mono = STUDIO_MONO;
     let mut lines: Vec<AnyElement> = Vec::new();
     for line in code.lines() {
         let trimmed = line.trim_start();
@@ -378,8 +513,8 @@ fn rust_code_box(code: &str, tokens: &DesignTokens, th: &StudioTheme) -> AnyElem
         };
         lines.push(
             div()
-                .text_size(px(10.5))
-                .font_family(mono.clone())
+                .text_size(px(12.0))
+                .font_family(mono)
                 .text_color(color)
                 .child(display)
                 .into_any_element(),
@@ -400,7 +535,7 @@ fn rust_code_box(code: &str, tokens: &DesignTokens, th: &StudioTheme) -> AnyElem
         .max_h(px(170.0))
         .overflow_y_scroll()
         .rounded(th.radius_sm)
-        .bg(th.bg_canvas)
+        .bg(th.bg_muted)
         .border_1()
         .border_color(th.border)
         .p(px(8.0))
@@ -1288,9 +1423,10 @@ impl ForgeApp {
                     .flex_row()
                     .items_center()
                     .gap(px(8.0))
-                    .px(px(8.0))
-                    .py(px(5.0))
+                    .px(px(10.0))
+                    .py(px(6.0))
                     .rounded(th.radius_sm)
+                    .cursor_pointer()
                     .hover(move |style| style.bg(th.bg_muted))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                         this.apply_color_choice(target, Some(key_owned.clone()), cx);
@@ -1298,20 +1434,22 @@ impl ForgeApp {
                     .child(
                         div()
                             .size(px(14.0))
-                            .rounded(px(3.0))
+                            .flex_none()
+                            .rounded(px(4.0))
                             .bg(swatch)
                             .border_1()
-                            .border_color(th.border),
+                            .border_color(th.border_strong),
                     )
                     .child(
                         div()
-                            .text_size(px(11.0))
+                            .flex_1()
+                            .text_size(px(12.0))
                             .text_color(th.fg_primary)
                             .child(key.to_string()),
                     )
                     .child(
                         div()
-                            .text_size(px(10.0))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted)
                             .child(value.to_string()),
                     )
@@ -1322,12 +1460,12 @@ impl ForgeApp {
         Some(
             v_flex()
                 .absolute()
-                .top(px(92.0))
-                .right(px(348.0))
-                .w(px(312.0))
-                .gap(px(6.0))
-                .p(px(10.0))
-                .rounded(th.radius_md)
+                .top(px(96.0))
+                .right(px(352.0))
+                .w(px(324.0))
+                .gap(px(8.0))
+                .p(px(12.0))
+                .rounded(th.radius_lg)
                 .bg(th.bg_elevated)
                 .border_1()
                 .border_color(th.border_strong)
@@ -1338,26 +1476,28 @@ impl ForgeApp {
                         .items_center()
                         .child(
                             Label::new("Semantic color token")
-                                .text_size(px(11.0))
+                                .text_size(px(12.5))
                                 .font_weight(FontWeight(600.0))
                                 .text_color(th.fg_primary),
                         )
-                        .child(
-                            Button::new("token_pick_close")
-                                .ghost()
-                                .xsmall()
-                                .label("Close")
-                                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                                    this.token_picker = None;
-                                    cx.notify();
-                                })),
-                        ),
+                        .child(icon_chip_button(
+                            key_id("token_pick_close"),
+                            IconName::X,
+                            false,
+                            true,
+                            &th,
+                            cx,
+                            move |this, _w, cx| {
+                                this.token_picker = None;
+                                cx.notify();
+                            },
+                        )),
                 )
                 .child(
                     h_flex()
                         .gap(px(4.0))
                         .items_center()
-                        .child(div().flex_1().child(Input::new(&raw_entity).small()))
+                        .child(div().flex_1().child(studio_input(&raw_entity, &th)))
                         .child(chip_button(
                             key_id("raw_apply"),
                             "Apply",
@@ -1384,14 +1524,14 @@ impl ForgeApp {
                 )
                 .child(
                     Label::new("Or pick a token (updates live on the artboard)")
-                        .text_size(px(10.0))
+                        .text_size(px(11.5))
                         .text_color(th.fg_muted),
                 )
                 .child(
                     div()
                         .id("token_picker_scroll")
                         .w_full()
-                        .max_h(px(280.0))
+                        .max_h(px(300.0))
                         .overflow_y_scroll()
                         .child(v_flex().w_full().gap(px(1.0)).children(rows)),
                 )
@@ -1431,14 +1571,15 @@ impl ForgeApp {
             cells.push(
                 div()
                     .id(("iconpick", key_id(name) ^ index))
-                    .w(px(66.0))
-                    .h(px(56.0))
+                    .w(px(68.0))
+                    .h(px(60.0))
                     .flex()
                     .flex_col()
                     .items_center()
                     .justify_center()
-                    .gap(px(2.0))
+                    .gap(px(3.0))
                     .rounded(th.radius_sm)
+                    .cursor_pointer()
                     .hover(move |style| style.bg(th.bg_muted))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                         this.apply_icon_choice(target, Some(name_owned.clone()), cx);
@@ -1446,7 +1587,7 @@ impl ForgeApp {
                     .child(Icon::new(icon).size(px(20.0)).text_color(th.fg_primary))
                     .child(
                         div()
-                            .text_size(px(8.0))
+                            .text_size(px(12.0))
                             .text_color(th.fg_muted)
                             .child(display),
                     )
@@ -1456,7 +1597,7 @@ impl ForgeApp {
         if cells.is_empty() {
             cells.push(
                 Label::new("No icons match that search")
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .text_color(th.fg_muted)
                     .into_any_element(),
             );
@@ -1464,12 +1605,12 @@ impl ForgeApp {
         Some(
             v_flex()
                 .absolute()
-                .top(px(92.0))
-                .right(px(348.0))
-                .w(px(368.0))
-                .gap(px(6.0))
-                .p(px(10.0))
-                .rounded(th.radius_md)
+                .top(px(96.0))
+                .right(px(352.0))
+                .w(px(384.0))
+                .gap(px(8.0))
+                .p(px(12.0))
+                .rounded(th.radius_lg)
                 .bg(th.bg_elevated)
                 .border_1()
                 .border_color(th.border_strong)
@@ -1478,7 +1619,7 @@ impl ForgeApp {
                     h_flex()
                         .gap(px(4.0))
                         .items_center()
-                        .child(div().flex_1().child(Input::new(&search_entity).small()))
+                        .child(div().flex_1().child(studio_input(&search_entity, &th)))
                         .child(chip_button(
                             key_id("icon_clear"),
                             "Clear",
@@ -1507,7 +1648,7 @@ impl ForgeApp {
                     } else {
                         format!("{} matches (showing up to 96)", names.len())
                     })
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted),
                 )
                 .child(
@@ -1516,7 +1657,7 @@ impl ForgeApp {
                         .w_full()
                         .max_h(px(320.0))
                         .overflow_y_scroll()
-                        .child(h_flex().flex_wrap().gap(px(2.0)).children(cells)),
+                        .child(h_flex().flex_wrap().gap(px(3.0)).children(cells)),
                 )
                 .into_any_element(),
         )
@@ -1545,19 +1686,19 @@ impl ForgeApp {
             content.push(
                 v_flex()
                     .w_full()
-                    .p(px(12.0))
+                    .p(px(14.0))
                     .rounded(th.radius_md)
                     .bg(th.bg_muted)
-                    .gap(px(4.0))
+                    .gap(px(6.0))
                     .child(
                         Label::new("Select a node")
-                            .text_size(px(12.0))
+                            .text_size(px(13.0))
                             .font_weight(FontWeight(600.0))
                             .text_color(th.fg_primary),
                     )
                     .child(
                         Label::new("Click any widget on the canvas to inspect and edit it directly. Shift+click selects its parent, Enter drills into children, Esc steps up.")
-                            .text_size(px(11.0))
+                            .text_size(px(12.0))
                             .text_color(th.fg_muted),
                     )
                     .into_any_element(),
@@ -1568,26 +1709,22 @@ impl ForgeApp {
             .size_full()
             .min_h_0()
             .bg(th.bg_surface)
-            .border_1()
-            .border_color(th.border)
             .child(
                 h_flex()
                     .w_full()
                     .px(px(12.0))
-                    .py(px(8.0))
+                    .py(px(10.0))
                     .items_center()
                     .justify_between()
-                    .border_1()
-                    .border_color(th.border)
                     .child(
                         Label::new("Inspector")
-                            .text_size(px(12.0))
+                            .text_size(px(13.0))
                             .font_weight(FontWeight(600.0))
                             .text_color(th.fg_primary),
                     )
                     .child(
                         Label::new(header_badge)
-                            .text_size(px(10.0))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted),
                     ),
             )
@@ -1601,8 +1738,8 @@ impl ForgeApp {
                     .child(
                         v_flex()
                             .w_full()
-                            .p(px(10.0))
-                            .gap(px(10.0))
+                            .p(px(12.0))
+                            .gap(px(14.0))
                             .children(content),
                     ),
             )
@@ -1621,14 +1758,16 @@ impl ForgeApp {
         let header_hash = key_id(id);
         let mut section = v_flex()
             .w_full()
-            .gap(px(6.0))
+            .gap(px(8.0))
             .child(
                 h_flex()
                     .id(("sechdr", header_hash))
                     .w_full()
                     .items_center()
-                    .gap(px(4.0))
-                    .py(px(2.0))
+                    .gap(px(6.0))
+                    .py(px(3.0))
+                    .cursor_pointer()
+                    .hover(move |style| style.text_color(th.fg_primary))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
                         if !this.collapsed_sections.remove(id) {
                             this.collapsed_sections.insert(id);
@@ -1637,7 +1776,7 @@ impl ForgeApp {
                     }))
                     .child(
                         div()
-                            .text_size(px(11.0))
+                            .text_size(px(12.5))
                             .font_weight(FontWeight(600.0))
                             .text_color(th.fg_secondary)
                             .child(format!("{}  {}", if collapsed { "▸" } else { "▾" }, title)),
@@ -1662,7 +1801,7 @@ impl ForgeApp {
             "Component name (Rust type)",
             div()
                 .w_full()
-                .child(Input::new(&name_entity).small())
+                .child(studio_input(&name_entity, th))
                 .into_any_element(),
             th,
         ));
@@ -1673,14 +1812,14 @@ impl ForgeApp {
                 &doc.id.to_string()[..8],
                 doc.schema_version
             ))
-            .text_size(px(10.0))
+            .text_size(px(11.5))
             .text_color(th.fg_muted)
             .into_any_element(),
         );
         if !doc.state_vars.is_empty() {
             body.push(
                 Label::new("Component state variables")
-                    .text_size(px(10.5))
+                    .text_size(px(12.0))
                     .text_color(th.fg_muted)
                     .into_any_element(),
             );
@@ -1698,7 +1837,7 @@ impl ForgeApp {
                         .bg(th.bg_muted)
                         .child(
                             div()
-                                .text_size(px(10.5))
+                                .text_size(px(12.0))
                                 .text_color(th.fg_secondary)
                                 .child(format!(
                                     "{}: {} = {}",
@@ -1762,7 +1901,7 @@ impl ForgeApp {
                 ))
                 .child(
                     Label::new(format!("{} declared", existing_names.len()))
-                        .text_size(px(10.0))
+                        .text_size(px(11.5))
                         .text_color(th.fg_muted),
                 )
                 .into_any_element(),
@@ -1787,7 +1926,7 @@ impl ForgeApp {
             "Node name (used for Rust helpers / accessibility_id)",
             div()
                 .w_full()
-                .child(Input::new(&name_entity).small())
+                .child(studio_input(&name_entity, th))
                 .into_any_element(),
             th,
         )];
@@ -1806,7 +1945,7 @@ impl ForgeApp {
                     )
                     .child(
                         Label::new(truncate_mid(&node.id.to_string(), 8))
-                            .text_size(px(9.5))
+                            .text_size(px(11.0))
                             .text_color(th.fg_muted),
                     ),
             )
@@ -1849,9 +1988,9 @@ impl ForgeApp {
         )
         .unwrap_or_else(|| format!("// {} ({}) — no snippet available", node.name, node.kind));
         let snippet_body = vec![
-            rust_code_box(&snippet, tokens, th),
+            rust_code_box(&snippet, th),
             Label::new("Exact gpui-kit snippet generated for this node")
-                .text_size(px(10.0))
+                .text_size(px(11.5))
                 .text_color(th.fg_muted)
                 .into_any_element(),
         ];
@@ -1879,7 +2018,7 @@ impl ForgeApp {
                     field.label,
                     div()
                         .w_full()
-                        .child(Input::new(&entity).small())
+                        .child(studio_input(&entity, th))
                         .into_any_element(),
                     th,
                 )
@@ -1892,7 +2031,7 @@ impl ForgeApp {
                     field.label,
                     div()
                         .w_full()
-                        .child(Textarea::new(&entity))
+                        .child(studio_textarea(&entity, th))
                         .into_any_element(),
                     th,
                 )
@@ -1905,7 +2044,7 @@ impl ForgeApp {
                     field.label,
                     div()
                         .w_full()
-                        .child(Input::new(&entity).small())
+                        .child(studio_input(&entity, th))
                         .into_any_element(),
                     th,
                 )
@@ -2023,7 +2162,7 @@ impl ForgeApp {
                     field.label,
                     div()
                         .w_full()
-                        .child(Input::new(&entity).small())
+                        .child(studio_input(&entity, th))
                         .into_any_element(),
                     th,
                 )
@@ -2042,7 +2181,7 @@ impl ForgeApp {
                     field.label,
                     div()
                         .w_full()
-                        .child(Textarea::new(&entity))
+                        .child(studio_textarea(&entity, th))
                         .into_any_element(),
                     th,
                 )
@@ -2071,7 +2210,7 @@ impl ForgeApp {
                 if targets.is_empty() {
                     row = row.child(
                         Label::new("Create another component to reference it here")
-                            .text_size(px(10.0))
+                            .text_size(px(11.5))
                             .text_color(th.fg_muted),
                     );
                 }
@@ -2301,7 +2440,7 @@ impl ForgeApp {
                 "Gap (spacing token or px)",
                 div()
                     .w_full()
-                    .child(Input::new(&entity).small())
+                    .child(studio_input(&entity, th))
                     .into_any_element(),
                 th,
             ));
@@ -2328,7 +2467,7 @@ impl ForgeApp {
                 h_flex()
                     .gap(px(4.0))
                     .items_center()
-                    .child(div().flex_1().child(Input::new(&entity).small()))
+                    .child(div().flex_1().child(studio_input(&entity, th)))
                     .child(linked_chip)
                     .into_any_element(),
                 th,
@@ -2345,11 +2484,11 @@ impl ForgeApp {
                         .gap(px(2.0))
                         .child(
                             div()
-                                .text_size(px(9.0))
+                                .text_size(px(11.0))
                                 .text_color(th.fg_muted)
                                 .child(edge),
                         )
-                        .child(Input::new(&entity).small()),
+                        .child(studio_input(&entity, th)),
                 );
             }
             body.push(field_row(
@@ -2386,7 +2525,7 @@ impl ForgeApp {
                 h_flex()
                     .gap(px(4.0))
                     .items_center()
-                    .child(div().flex_1().child(Input::new(&entity).small()))
+                    .child(div().flex_1().child(studio_input(&entity, th)))
                     .child(margin_link_chip)
                     .into_any_element(),
                 th,
@@ -2403,11 +2542,11 @@ impl ForgeApp {
                         .gap(px(2.0))
                         .child(
                             div()
-                                .text_size(px(9.0))
+                                .text_size(px(11.0))
                                 .text_color(th.fg_muted)
                                 .child(edge),
                         )
-                        .child(Input::new(&entity).small()),
+                        .child(studio_input(&entity, th)),
                 );
             }
             body.push(field_row(
@@ -2462,7 +2601,7 @@ impl ForgeApp {
                 let px_key = format!("layout.{field}_px");
                 let value = self.model_value_for_key(&px_key).unwrap_or_default();
                 let entity = self.text_field(&px_key, &value, "px", window, cx);
-                row = row.child(div().w(px(72.0)).child(Input::new(&entity).small()));
+                row = row.child(div().w(px(72.0)).child(studio_input(&entity, th)));
             }
             body.push(field_row(label, row.into_any_element(), th));
         }
@@ -2523,7 +2662,7 @@ impl ForgeApp {
                     "{}  Constraints & flex",
                     if extra_collapsed { "▸" } else { "▾" }
                 ))
-                .text_size(px(10.5))
+                .text_size(px(12.0))
                 .text_color(th.fg_muted),
             );
         body.push(extra_head.into_any_element());
@@ -2542,7 +2681,7 @@ impl ForgeApp {
                     label,
                     div()
                         .w_full()
-                        .child(Input::new(&entity).small())
+                        .child(studio_input(&entity, th))
                         .into_any_element(),
                     th,
                 ));
@@ -2595,7 +2734,7 @@ impl ForgeApp {
                 label,
                 div()
                     .w_full()
-                    .child(Input::new(&entity).small())
+                    .child(studio_input(&entity, th))
                     .into_any_element(),
                 th,
             ));
@@ -2665,7 +2804,7 @@ impl ForgeApp {
                 label,
                 div()
                     .w_full()
-                    .child(Input::new(&entity).small())
+                    .child(studio_input(&entity, th))
                     .into_any_element(),
                 th,
             ));
@@ -2759,7 +2898,7 @@ impl ForgeApp {
         if let Some(over) = &current_override {
             body.push(
                 Label::new(format!("Override present for {}", crate::canvas::state_label(edit_state)))
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(th.accent)
                     .into_any_element(),
             );
@@ -2790,7 +2929,7 @@ impl ForgeApp {
         } else {
             body.push(
                 Label::new("No override yet — setting any field below creates one.")
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted)
                     .into_any_element(),
             );
@@ -2805,7 +2944,7 @@ impl ForgeApp {
                 label,
                 div()
                     .w_full()
-                    .child(Input::new(&entity).small())
+                    .child(studio_input(&entity, th))
                     .into_any_element(),
                 th,
             ));
@@ -2912,7 +3051,7 @@ impl ForgeApp {
         // State bindings
         body.push(
             Label::new("State bindings (wire props to named state variables)")
-                .text_size(px(10.5))
+                .text_size(px(12.0))
                 .font_weight(FontWeight(600.0))
                 .text_color(th.fg_secondary)
                 .into_any_element(),
@@ -2920,7 +3059,7 @@ impl ForgeApp {
         if node.state_bindings.is_empty() {
             body.push(
                 Label::new("No bindings on this node yet.")
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted)
                     .into_any_element(),
             );
@@ -2945,7 +3084,7 @@ impl ForgeApp {
                     .bg(th.bg_muted)
                     .child(
                         div()
-                            .text_size(px(10.5))
+                            .text_size(px(12.0))
                             .text_color(th.fg_secondary)
                             .child(summary),
                     )
@@ -3021,7 +3160,7 @@ impl ForgeApp {
         // Events
         body.push(
             Label::new("Events (handler stubs wired into exported Rust)")
-                .text_size(px(10.5))
+                .text_size(px(12.0))
                 .font_weight(FontWeight(600.0))
                 .text_color(th.fg_secondary)
                 .into_any_element(),
@@ -3029,7 +3168,7 @@ impl ForgeApp {
         if node.events.is_empty() {
             body.push(
                 Label::new("No event handlers yet.")
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted)
                     .into_any_element(),
             );
@@ -3048,7 +3187,7 @@ impl ForgeApp {
                     .bg(th.bg_muted)
                     .child(
                         div()
-                            .text_size(px(10.5))
+                            .text_size(px(12.0))
                             .text_color(th.fg_secondary)
                             .child(format!("{} → {}()", event.event, event.handler)),
                     )
@@ -3112,7 +3251,7 @@ impl ForgeApp {
         if event_presets(node.kind).is_empty() {
             add_row = add_row.child(
                 Label::new("This widget has no preset events")
-                    .text_size(px(10.0))
+                    .text_size(px(11.5))
                     .text_color(th.fg_muted),
             );
         }

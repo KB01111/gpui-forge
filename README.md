@@ -41,8 +41,10 @@ iframe, no JS/DOM fallback, no `dlopen` plugins, and no Cargo recompile on every
   swaps in ephemeral live widget state so buttons, inputs, checkboxes, switches, tabs, dropdowns,
   sliders, dialogs, toasts, and tables actually work on the canvas.
 - **Design System editor.** Semantic color tokens for light **and** dark mode, spacing, radius and
-  typography scales, 4 built-in presets, JSON import/export. Editing a token updates every bound
-  node, the studio theme, and the exported `theme.rs` instantly.
+  typography scales, 5 built-in presets, JSON import/export. Editing a token updates every bound
+  node, the live canvas, and the exported `theme.rs` instantly. The studio shell itself uses a fixed
+  monochrome theme (charcoal in dark mode, paper white in light mode) so the editor stays calm
+  whatever project preset is open.
 - **AI Studio (BYOK, patch-first).** Anthropic Messages, OpenAI Chat Completions, Google Gemini,
   and any OpenAI-compatible endpoint (Ollama, LM Studio, vLLM, OpenRouter…). API keys live in
   Windows Credential Manager. Prompts can *create* a component or *refine in place* by returning
@@ -95,7 +97,7 @@ gpui-forge/
 │           ├── sandbox.rs      # async cargo check / cargo run runner + output streaming
 │           ├── settings.rs     # %APPDATA%\GPUIForge\settings.json, keyring helpers, MCP config
 │           ├── assets.rs       # composite Lucide asset source (default bundle + full catalog)
-│           └── theme.rs        # token -> Hsla bridge + global gpui-kit theme sync
+│           └── theme.rs        # studio chrome theme palette, token -> Hsla bridge + global theme sync
 └── docs/                       # screenshots
 ```
 
@@ -179,7 +181,7 @@ cargo run -p forge-codegen --example sandbox_write -- C:\tmp\forge-sandbox
 - **Layers** — searchable virtualized hierarchy with kind icons, click-to-select, visibility eye and
   lock toggles, root/duplicate/delete chips, drag rows to reorder/insert (including dropping
   `InsertDrag` items from the palette), and auto-expand-on-filter ancestors.
-- **Tokens** — Design System editor: 4 built-in presets, semantic palette rows for the current
+- **Tokens** — Design System editor: 5 built-in presets, semantic palette rows for the current
   mode (Light/Dark), typography families + size scale, spacing scale, radius scale, JSON export and
   file import.
 - **Insert** — categorized palette of all 39 registered native `gpui-kit` kinds: click to insert
@@ -264,7 +266,7 @@ undo/redo stack:
 | `Enter` / `Esc` | Drill into child / close overlay or step selection up |
 | `Ctrl+Shift+E` | Export Rust (`src/generated/`) |
 | `Ctrl+Shift+M` | Toggle state matrix strip |
-| `Ctrl+Shift+L` | Toggle Light/Dark theme |
+| `Ctrl+Shift+T` | Toggle Light/Dark theme |
 | `Ctrl+Shift+B` | Run Sandbox `cargo check` |
 
 Standard Windows text editing (`Ctrl+Insert`, `Shift+Insert`, `Shift+Delete`, `Ctrl+A`, copy/paste)
@@ -369,8 +371,9 @@ radius scale (`radius.none`…`radius.full`) and typography (sans/mono families 
 Node values reference token names first (e.g. `"bg.surface"`, `"space.md"`, `"radius.lg"`, `"font.md"`)
 or raw `#rrggbb[aa]` / `px` overrides.
 
-Presets: `shadcn_slate` (*Shadcn Slate*), `high_contrast_dev` (*High-Contrast Dev*),
-`warm_editorial` (*Warm Editorial*), `compact_windows_utility` (*Compact Windows Utility*).
+Presets: `neutral_mono` (*Monochrome*, the starter default), `shadcn_slate` (*Shadcn Slate*),
+`high_contrast_dev` (*High-Contrast Dev*), `warm_editorial` (*Warm Editorial*),
+`compact_windows_utility` (*Compact Windows Utility*).
 
 ### Patch operations
 
