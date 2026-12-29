@@ -7,11 +7,26 @@ use crate::state::{key_id, ForgeApp, InlineEditState, PreviewMode, ViewportPrese
 use crate::theme::{studio_input, StudioTheme};
 use forge_core::patch::PatchOp;
 use forge_core::{Node, NodeKind, UiState};
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::label::Label;
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex, Sizable as _};
 use gpui_kit::*;
 use uuid::Uuid;
+
+fn cancel_button(id: &'static str, th: &StudioTheme, cx: &App) -> Button {
+    Button::new(id)
+        .custom(
+            ButtonCustomVariant::new(cx)
+                .foreground(th.fg_secondary)
+                .hover_foreground(th.fg_primary)
+                .hover(th.bg_muted)
+                .active(th.bg_muted),
+        )
+        .small()
+        .rounded(th.radius_sm)
+        .label("Cancel")
+}
 
 pub fn state_label(state: UiState) -> &'static str {
     match state {
@@ -164,6 +179,7 @@ impl ForgeApp {
                     .bg(th.bg_elevated)
                     .shadow_md()
                     .overflow_hidden()
+                    .font_family(tokens.typography.sans_family.clone())
                     .child(tree),
             );
 
@@ -286,6 +302,7 @@ impl ForgeApp {
                             .border_1()
                             .border_color(th.border)
                             .bg(th.bg_elevated)
+                            .font_family(tokens.typography.sans_family.clone())
                             .child(tree),
                     )
                     .into_any_element(),
@@ -368,18 +385,14 @@ impl ForgeApp {
                                 this.commit_inline_edit(cx);
                             },
                         ))
-                        .child(chip_button(
-                            key_id("inline_cancel"),
-                            "Cancel",
-                            false,
-                            true,
-                            th,
-                            cx,
-                            move |this, _w, cx| {
-                                this.inline_edit = None;
-                                cx.notify();
-                            },
-                        )),
+                        .child(
+                            cancel_button("inline_cancel", th, cx).on_click(cx.listener(
+                                |this, _: &ClickEvent, _window, cx| {
+                                    this.inline_edit = None;
+                                    cx.notify();
+                                },
+                            )),
+                        ),
                 )
                 .into_any_element(),
         )
@@ -441,18 +454,14 @@ impl ForgeApp {
             h_flex()
                 .justify_end()
                 .gap(px(8.0))
-                .child(chip_button(
-                    key_id("dialog_secondary"),
-                    "Cancel",
-                    false,
-                    true,
-                    th,
-                    cx,
-                    move |this, _window, cx| {
-                        this.interactive_dialog = None;
-                        cx.notify();
-                    },
-                ))
+                .child(
+                    cancel_button("dialog_secondary", th, cx).on_click(cx.listener(
+                        |this, _: &ClickEvent, _window, cx| {
+                            this.interactive_dialog = None;
+                            cx.notify();
+                        },
+                    )),
+                )
                 .child(cta_button(
                     key_id("dialog_primary"),
                     None,
